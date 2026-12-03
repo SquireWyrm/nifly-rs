@@ -140,8 +140,8 @@ inline bool set_external_mesh_path(
 
 // NifFile::CreateShapeFromData. Returns the new shape's index, or NIF_NPOS,
 // changing nothing, unless: the file has a root node and is a version upstream
-// builds shapes for (Morrowind, Fallout 3/NV, Skyrim LE/SE, Fallout 4/76; for
-// others it builds Fallout 3 blocks), there are at most 65535 vertices, every
+// builds shapes for (Morrowind, Fallout 3/NV, Skyrim LE/SE, Fallout 4/76,
+// Starfield; for others it builds Fallout 3 blocks), there are at most 65535 vertices, every
 // triangle index is below the vertex count, the triangle count fits (65535 for
 // NiTriShapeData), and `uvs` and `normals` are empty or have one per vertex
 // (upstream reads them per vertex without checking).
@@ -151,7 +151,6 @@ inline bool set_external_mesh_path(
 // included, gets Fallout 3 blocks (NiTriShape with a BSShaderPPLightingProperty,
 // which Oblivion doesn't have; it needs NiMaterialProperty and
 // NiTexturingProperty, as the Morrowind branch builds). It never checks IsOB().
-// Starfield is a missing feature instead: no branch builds a BSGeometry.
 inline uint32_t create_shape(
     nifly::NifFile& file,
     rust::Slice<const uint8_t> name,
@@ -161,15 +160,16 @@ inline uint32_t create_shape(
     rust::Slice<const Vec3> normals
 ) {
     auto version = file.GetHeader().GetVersion();
-    bool bs_tri_shape = version.IsSSE() || version.IsFO4() || version.IsFO76();
-    if (!bs_tri_shape && !version.IsMW() && !version.IsFO3() && !version.IsSK())
+    if (!version.IsMW() && !version.IsFO3() && !version.IsSK()
+        && !version.IsSSE() && !version.IsFO4() && !version.IsFO76()
+        && !version.IsSF())
         return nifly::NIF_NPOS;
     if (!file.GetRootNode() || vertices.size() > 0xFFFF)
         return nifly::NIF_NPOS;
     if ((!uvs.empty() && uvs.size() != vertices.size())
         || (!normals.empty() && normals.size() != vertices.size()))
         return nifly::NIF_NPOS;
-    size_t limit = bs_tri_shape ? file.GetTriangleLimit() : 0xFFFF;
+    size_t limit = file.GetTriangleLimit();
     if (triangles.size() > limit)
         return nifly::NIF_NPOS;
 
