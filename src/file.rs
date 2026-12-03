@@ -178,10 +178,18 @@ impl NifVersion {
 
 /// Options for [`NifFile::load`]. `Default` disables all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct LoadOptions {
+pub struct LoadOptions<'a> {
     /// Load as a terrain file, which changes how texture paths are cleaned up and shapes are
     /// named. See [`NifFile::is_terrain`].
     pub is_terrain: bool,
+    /// Block types (as [`NiObject::block_name`] gives them) to keep as their stored bytes
+    /// instead of parsing, which is faster when they aren't needed. They load as unknown
+    /// blocks do (see [`NifFile::has_unknown`]) and save back unchanged; refs to them find
+    /// no block of their type. Files older than 20.2.0.5 store no block sizes, so they
+    /// parse every block.
+    ///
+    /// [`NiObject::block_name`]: crate::objects::NiObject::block_name
+    pub unparsed: &'a [&'a str],
 }
 
 /// Options for [`NifFile::save`]. `Default` enables both.
@@ -373,14 +381,14 @@ impl NifFile {
     ///
     /// Reader errors are returned as [`Error::Io`] with the reader's original [`io::Error`].
     /// Invalid file contents are returned as [`Error::LoadFile`].
-    pub fn load(mut reader: impl io::Read, options: Option<LoadOptions>) -> NifResult<Self> {
+    pub fn load(mut reader: impl io::Read, options: Option<LoadOptions<'_>>) -> NifResult<Self> {
         let options = options.unwrap_or_default();
-        let options = ffi::LoadOptions {
+        let ffi_options = ffi::LoadOptions {
             is_terrain: options.is_terrain,
         };
 
         let mut reader = RustReader::new(&mut reader);
-        let result = ffi::load_nif(&mut reader, options);
+        let result = ffi::load_nif(&mut reader, ffi_options, options.unparsed);
 
         // Prefer the reader's own error over the C++ exception it was turned into.
         if let Some(e) = reader.take_error() {
@@ -405,7 +413,7 @@ impl NifFile {
     /// let nif = NifFile::open("assets/Cube.nif", None)?;
     /// # Ok::<(), nifly::Error>(())
     /// ```
-    pub fn open(path: impl AsRef<Path>, options: Option<LoadOptions>) -> NifResult<Self> {
+    pub fn open(path: impl AsRef<Path>, options: Option<LoadOptions<'_>>) -> NifResult<Self> {
         Self::load(io::BufReader::new(File::open(path)?), options)
     }
 

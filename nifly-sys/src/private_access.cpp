@@ -6,6 +6,7 @@
 // header.
 
 #include "Animation.hpp"
+#include "NifFile.hpp"
 
 namespace {
 template<class Tag, typename Tag::type Member>
@@ -37,9 +38,29 @@ NIFLY_RS_PRIVATE(
     nifly::NiBlockRef<nifly::NiFloatData>,
     percentDataRef
 )
+NIFLY_RS_PRIVATE(NifFile, std::vector<std::unique_ptr<nifly::NiObject>>, blocks)
+NIFLY_RS_PRIVATE(NifFile, bool, isValid)
+NIFLY_RS_PRIVATE(NifFile, bool, hasUnknown)
+NIFLY_RS_PRIVATE(NifFile, bool, isTerrain)
 } // namespace
 
 namespace nifly_rs {
+std::vector<std::unique_ptr<nifly::NiObject>>& blocks_field(nifly::NifFile& f) {
+    return f.*member(NifFile_blocks {});
+}
+
+bool& valid_field(nifly::NifFile& f) {
+    return f.*member(NifFile_isValid {});
+}
+
+bool& has_unknown_field(nifly::NifFile& f) {
+    return f.*member(NifFile_hasUnknown {});
+}
+
+bool& terrain_field(nifly::NifFile& f) {
+    return f.*member(NifFile_isTerrain {});
+}
+
 nifly::PathFlags& path_flags_field(nifly::NiPathInterpolator& p) {
     return p.*member(NiPathInterpolator_pathFlags {});
 }

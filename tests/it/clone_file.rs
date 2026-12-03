@@ -68,7 +68,10 @@ fn copies_are_independent() {
 fn keeps_terrain_and_loaded_meshes() {
     let nif = NifFile::load(
         fs::read("assets/Cube.nif").unwrap().as_slice(),
-        Some(LoadOptions { is_terrain: true }),
+        Some(LoadOptions {
+            is_terrain: true,
+            ..Default::default()
+        }),
     )
     .unwrap();
     assert!(nif.clone().is_terrain());
