@@ -83,8 +83,7 @@ impl<T> KeyGroup<T> {
     }
 }
 
-/// A type key values can have: `f32`, `bool`, [`Vec3`] or `[f32; 4]` (a color as RGBA, or a
-/// quaternion as `[x, y, z, w]`).
+/// A type key values can have: `f32`, `bool`, [`Vec3`], [`Quat`] or `[f32; 4]` (a color as RGBA).
 pub trait KeyValue: Sealed + Copy + Default {
     #[doc(hidden)]
     fn to_floats(self) -> [f32; 4];
@@ -122,6 +121,17 @@ impl KeyValue for Vec3 {
 
     fn from_floats(v: [f32; 4]) -> Self {
         Vec3::new(v[0], v[1], v[2])
+    }
+}
+
+impl Sealed for Quat {}
+impl KeyValue for Quat {
+    fn to_floats(self) -> [f32; 4] {
+        self.into()
+    }
+
+    fn from_floats(v: [f32; 4]) -> Self {
+        v.into()
     }
 }
 

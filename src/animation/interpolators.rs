@@ -6,8 +6,7 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct QuatTransform {
     pub translation: Vec3,
-    /// A quaternion, `[x, y, z, w]`.
-    pub rotation: [f32; 4],
+    pub rotation: Quat,
     pub scale: f32,
 }
 
@@ -16,7 +15,7 @@ impl Default for QuatTransform {
     fn default() -> Self {
         Self {
             translation: Vec3::ZERO,
-            rotation: [0.0, 0.0, 0.0, 1.0],
+            rotation: Quat::IDENTITY,
             scale: 1.0,
         }
     }
@@ -26,7 +25,7 @@ impl QuatTransform {
     fn from_ffi(t: ffi::QuatTransformFfi) -> Self {
         Self {
             translation: Vec3::from_ffi(t.translation),
-            rotation: t.rotation,
+            rotation: t.rotation.into(),
             scale: t.scale,
         }
     }
@@ -34,7 +33,7 @@ impl QuatTransform {
     fn to_ffi(self) -> ffi::QuatTransformFfi {
         ffi::QuatTransformFfi {
             translation: self.translation.to_ffi(),
-            rotation: self.rotation,
+            rotation: self.rotation.into(),
             scale: self.scale,
         }
     }

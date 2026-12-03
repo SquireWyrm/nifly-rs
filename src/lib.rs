@@ -45,7 +45,7 @@
 //!
 //! # Features
 //!
-//! - `mint`: conversions for [`Vec3`](object3d::Vec3) and [`Matrix3`](object3d::Matrix3).
+//! - `mint`: conversions for the [`object3d`] types.
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

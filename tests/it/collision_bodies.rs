@@ -7,6 +7,7 @@ use nifly::{
         BhkWorldObject, CInfoProperty, CollisionResponse, HavokFilter,
     },
     file::{Index, NifFile, NifVersion},
+    object3d::{Quat, Vec4},
 };
 
 use crate::common::{first_index, load, reload_in_place, upstream};
@@ -112,12 +113,12 @@ fn rigid_body_fields() {
     b.set_unknown_int(6);
     b.set_collision_filter_copy(filter);
     b.set_unknown_shorts([1, 2, 3, 4, 5, 6]);
-    b.set_translation([1.0, 2.0, 3.0, 0.0]);
-    b.set_rotation([0.0, 0.0, 0.6, 0.8]);
-    b.set_linear_velocity([0.5, 0.0, 0.0, 0.0]);
-    b.set_angular_velocity([0.0, 0.5, 0.0, 0.0]);
+    b.set_translation(Vec4::new(1.0, 2.0, 3.0, 0.0));
+    b.set_rotation(Quat::new(0.0, 0.0, 0.6, 0.8));
+    b.set_linear_velocity(Vec4::new(0.5, 0.0, 0.0, 0.0));
+    b.set_angular_velocity(Vec4::new(0.0, 0.5, 0.0, 0.0));
     b.set_inertia(inertia);
-    b.set_center([0.1, 0.2, 0.3, 0.0]);
+    b.set_center(Vec4::new(0.1, 0.2, 0.3, 0.0));
     b.set_mass(12.0);
     b.set_linear_damping(0.2);
     b.set_angular_damping(0.3);
@@ -153,13 +154,16 @@ fn rigid_body_fields() {
     );
     assert_eq!(
         (b.translation(), b.rotation()),
-        ([1.0, 2.0, 3.0, 0.0], [0.0, 0.0, 0.6, 0.8])
+        (Vec4::new(1.0, 2.0, 3.0, 0.0), Quat::new(0.0, 0.0, 0.6, 0.8))
     );
     assert_eq!(
         (b.linear_velocity(), b.angular_velocity()),
-        ([0.5, 0.0, 0.0, 0.0], [0.0, 0.5, 0.0, 0.0])
+        (Vec4::new(0.5, 0.0, 0.0, 0.0), Vec4::new(0.0, 0.5, 0.0, 0.0))
     );
-    assert_eq!((b.inertia(), b.center()), (inertia, [0.1, 0.2, 0.3, 0.0]));
+    assert_eq!(
+        (b.inertia(), b.center()),
+        (inertia, Vec4::new(0.1, 0.2, 0.3, 0.0))
+    );
     assert_eq!(
         (b.mass(), b.linear_damping(), b.angular_damping()),
         (12.0, 0.2, 0.3)
@@ -262,8 +266,8 @@ fn phantoms() {
         .set_transform(transform);
     let (mut nif2, aabb) = with_body::<BhkAabbPhantom>(NifVersion::SKYRIM_SE);
     let phantom = nif2.block_of_mut::<BhkAabbPhantom>(aabb).unwrap();
-    phantom.set_aabb_min([-1.0, -2.0, -3.0, 0.0]);
-    phantom.set_aabb_max([1.0, 2.0, 3.0, 0.0]);
+    phantom.set_aabb_min(Vec4::new(-1.0, -2.0, -3.0, 0.0));
+    phantom.set_aabb_max(Vec4::new(1.0, 2.0, 3.0, 0.0));
 
     assert_eq!(
         reload_in_place(&mut nif)
@@ -276,7 +280,10 @@ fn phantoms() {
     let phantom = saved.block_of::<BhkAabbPhantom>(aabb).unwrap();
     assert_eq!(
         (phantom.aabb_min(), phantom.aabb_max()),
-        ([-1.0, -2.0, -3.0, 0.0], [1.0, 2.0, 3.0, 0.0])
+        (
+            Vec4::new(-1.0, -2.0, -3.0, 0.0),
+            Vec4::new(1.0, 2.0, 3.0, 0.0)
+        )
     );
 }
 
@@ -298,8 +305,8 @@ fn actions() {
         .unwrap();
     h.set_unknown_int_1(5);
     h.set_unknown_int_2(6);
-    h.set_hinge_axis([0.0, 0.0, 1.0, 0.0]);
-    h.set_forward([1.0, 0.0, 0.0, 0.0]);
+    h.set_hinge_axis(Vec4::new(0.0, 0.0, 1.0, 0.0));
+    h.set_forward(Vec4::new(1.0, 0.0, 0.0, 0.0));
     h.set_strength(2.0);
     h.set_damping(0.5);
     let mut edit = nif.edit::<BhkOrientHingedBodyAction>(hinged).unwrap();
@@ -318,7 +325,7 @@ fn actions() {
     assert_eq!((h.unknown_int_1(), h.unknown_int_2()), (5, 6));
     assert_eq!(
         (h.hinge_axis(), h.forward()),
-        ([0.0, 0.0, 1.0, 0.0], [1.0, 0.0, 0.0, 0.0])
+        (Vec4::new(0.0, 0.0, 1.0, 0.0), Vec4::new(1.0, 0.0, 0.0, 0.0))
     );
     assert_eq!((h.strength(), h.damping()), (2.0, 0.5));
     assert_eq!(h.hinged_body().unwrap().index(), body);

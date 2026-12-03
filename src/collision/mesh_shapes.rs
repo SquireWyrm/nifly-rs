@@ -10,8 +10,8 @@ impl BhkNiTriStripsShape {
         /// The radius around the shape, in Havok units.
         radius, set_radius: f32 = strips_shape_radius, set_strips_shape_radius;
         grow_by, set_grow_by: u32 = strips_shape_grow_by, set_strips_shape_grow_by;
-        /// The scale, `[x, y, z, w]`.
-        scale, set_scale: [f32; 4] = strips_shape_scale, set_strips_shape_scale;
+        /// The scale.
+        scale, set_scale: Vec4 = strips_shape_scale, set_strips_shape_scale;
     }
 
     /// Each strips data block's collision filter, as a raw value, usually one per block.
@@ -79,12 +79,12 @@ impl BhkPackedNiTriStripsShape {
         user_data, set_user_data: u32 = packed_shape_user_data, set_packed_shape_user_data;
         /// The radius around the shape, in Havok units.
         radius, set_radius: f32 = packed_shape_radius, set_packed_shape_radius;
-        /// The scale, `[x, y, z, w]`.
-        scale, set_scale: [f32; 4] = packed_shape_scale, set_packed_shape_scale;
+        /// The scale.
+        scale, set_scale: Vec4 = packed_shape_scale, set_packed_shape_scale;
         /// Usually the same as [`radius`](Self::radius).
         radius_copy, set_radius_copy: f32 = packed_shape_radius_copy, set_packed_shape_radius_copy;
         /// Usually the same as [`scale`](Self::scale).
-        scale_copy, set_scale_copy: [f32; 4] = packed_shape_scale_copy, set_packed_shape_scale_copy;
+        scale_copy, set_scale_copy: Vec4 = packed_shape_scale_copy, set_packed_shape_scale_copy;
     }
 }
 
@@ -164,12 +164,12 @@ impl BhkCompressedMeshShape {
         radius, set_radius: f32 = compressed_shape_radius, set_compressed_shape_radius;
         /// A value of unknown meaning.
         unknown_float, set_unknown_float: f32 = compressed_shape_unknown_float, set_compressed_shape_unknown_float;
-        /// The scale, `[x, y, z, w]`.
-        scale, set_scale: [f32; 4] = compressed_shape_scale, set_compressed_shape_scale;
+        /// The scale.
+        scale, set_scale: Vec4 = compressed_shape_scale, set_compressed_shape_scale;
         /// Usually the same as [`radius`](Self::radius).
         radius_copy, set_radius_copy: f32 = compressed_shape_radius_copy, set_compressed_shape_radius_copy;
         /// Usually the same as [`scale`](Self::scale).
-        scale_copy, set_scale_copy: [f32; 4] = compressed_shape_scale_copy, set_compressed_shape_scale_copy;
+        scale_copy, set_scale_copy: Vec4 = compressed_shape_scale_copy, set_compressed_shape_scale_copy;
     }
 }
 
@@ -184,10 +184,9 @@ pub struct ChunkMaterial {
 /// A transform of a [`BhkCompressedMeshShapeData`].
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct ChunkTransform {
-    /// `[x, y, z, w]` in Havok units.
-    pub translation: [f32; 4],
-    /// A quaternion, `[x, y, z, w]`.
-    pub rotation: [f32; 4],
+    /// in Havok units.
+    pub translation: Vec4,
+    pub rotation: Quat,
 }
 
 /// A triangle of a [`BhkCompressedMeshShapeData`] stored outside its chunks.
@@ -204,8 +203,8 @@ pub struct BigTriangle {
 /// them.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct MeshChunk {
-    /// The offset added to the vertices, `[x, y, z, w]` in Havok units.
-    pub translation: [f32; 4],
+    /// The offset added to the vertices, in Havok units.
+    pub translation: Vec4,
     /// An index into the [materials](BhkCompressedMeshShapeData::chunk_materials).
     pub material_index: u32,
     pub reference: u16,
@@ -224,7 +223,7 @@ impl MeshChunk {
     /// The vertices in Havok units, in the space of the chunk's
     /// [transform](Self::transform_index). A trailing partial triple is ignored.
     pub fn positions(&self) -> Vec<Vec3> {
-        let [x, y, z, _] = self.translation;
+        let Vec4 { x, y, z, .. } = self.translation;
         let (triples, _) = self.vertices.as_chunks::<3>();
         triples
             .iter()
@@ -264,10 +263,10 @@ impl BhkCompressedMeshShapeData {
         mask_index, set_mask_index: u32 = cms_mask_index, set_cms_mask_index;
         /// The largest error compression introduced, in Havok units.
         error, set_error: f32 = cms_error, set_cms_error;
-        /// The minimum corner of the bounding box, `[x, y, z, w]` in Havok units.
-        aabb_min, set_aabb_min: [f32; 4] = cms_aabb_min, set_cms_aabb_min;
-        /// The maximum corner of the bounding box, `[x, y, z, w]` in Havok units.
-        aabb_max, set_aabb_max: [f32; 4] = cms_aabb_max, set_cms_aabb_max;
+        /// The minimum corner of the bounding box, in Havok units.
+        aabb_min, set_aabb_min: Vec4 = cms_aabb_min, set_cms_aabb_min;
+        /// The maximum corner of the bounding box, in Havok units.
+        aabb_max, set_aabb_max: Vec4 = cms_aabb_max, set_cms_aabb_max;
         /// The welding type, as a raw value.
         welding_type, set_welding_type: u8 = cms_welding_type, set_cms_welding_type;
         /// The material type, as a raw value.
@@ -331,8 +330,8 @@ impl BhkCompressedMeshShapeData {
         ffi::cms_transforms(&self.0)
             .into_iter()
             .map(|t| ChunkTransform {
-                translation: t.translation,
-                rotation: t.rotation,
+                translation: t.translation.into(),
+                rotation: t.rotation.into(),
             })
             .collect()
     }
@@ -341,23 +340,23 @@ impl BhkCompressedMeshShapeData {
         let transforms: Vec<_> = transforms
             .iter()
             .map(|t| ffi::CmsTransformFfi {
-                translation: t.translation,
-                rotation: t.rotation,
+                translation: t.translation.into(),
+                rotation: t.rotation.into(),
             })
             .collect();
         ffi::set_cms_transforms(self.ffi_mut(), &transforms);
     }
 
-    /// Uncompressed vertices, `[x, y, z, w]` in Havok units, for the
+    /// Uncompressed vertices, in Havok units, for the
     /// [big triangles](Self::big_triangles).
-    pub fn big_vertices(&self) -> Vec<[f32; 4]> {
-        ffi::cms_big_vertices(&self.0).as_chunks::<4>().0.to_vec()
+    pub fn big_vertices(&self) -> Vec<Vec4> {
+        vec4s(ffi::cms_big_vertices(&self.0))
     }
 
     /// Replaces the [big vertices](Self::big_vertices). Returns `false`, changing nothing, if a
     /// big triangle uses a vertex past the new count.
-    pub fn set_big_vertices(&mut self, vertices: &[[f32; 4]]) -> bool {
-        ffi::set_cms_big_vertices(self.ffi_mut(), vertices.as_flattened())
+    pub fn set_big_vertices(&mut self, vertices: &[Vec4]) -> bool {
+        ffi::set_cms_big_vertices(self.ffi_mut(), &flat_vec4s(vertices))
     }
 
     /// Triangles too large for a chunk.
@@ -394,7 +393,7 @@ impl BhkCompressedMeshShapeData {
                 let c = ffi::cms_chunk(&self.0, i);
                 let list = |which| ffi::cms_chunk_list(&self.0, i, which).to_vec();
                 MeshChunk {
-                    translation: c.translation,
+                    translation: c.translation.into(),
                     material_index: c.material_index,
                     reference: c.reference,
                     transform_index: c.transform_index,
@@ -413,7 +412,7 @@ impl BhkCompressedMeshShapeData {
         let mut lengths = Vec::with_capacity(chunks.len() * 4);
         for c in chunks {
             headers.push(ffi::CmsChunkFfi {
-                translation: c.translation,
+                translation: c.translation.into(),
                 material_index: c.material_index,
                 reference: c.reference,
                 transform_index: c.transform_index,

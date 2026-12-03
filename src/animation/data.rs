@@ -30,9 +30,9 @@ impl NiColorData {
 /// The rotation keys of an [`NiKeyframeData`].
 #[derive(Clone, Debug, PartialEq)]
 pub enum Rotations {
-    /// Quaternions as `[x, y, z, w]`. Their tangents aren't saved, even for
+    /// Quaternions. Their tangents aren't saved, even for
     /// [`Quadratic`](Interpolation::Quadratic) keys.
-    Quaternion(KeyGroup<[f32; 4]>),
+    Quaternion(KeyGroup<Quat>),
     /// Angles around the X, Y and Z axes, in radians, each with its own keys.
     Xyz([KeyGroup<f32>; 3]),
 }

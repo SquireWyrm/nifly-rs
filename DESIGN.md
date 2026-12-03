@@ -65,7 +65,7 @@ than nifly.
   Windows-1252, so the bindings never decode them.
 - **Flags:** `bitflags` types that keep unnamed bits, so files round-trip. Flags whose meaning is
   unknown stay raw integers named `raw_flags`.
-- **Math:** `Vec3`, `Matrix3` and `Transform` are plain Rust types with their own math, converted
+- **Math:** `Vec3`, `Vec4`, `Quat`, `Matrix3` and `Transform` are plain Rust types, converted
   to and from the bridge at each call. The `mint` feature adds conversions.
 - **Options:** load, save and optimize options are `Option<T>`, whose `Default` matches nifly's.
 

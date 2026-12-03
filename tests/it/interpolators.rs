@@ -15,7 +15,7 @@ use nifly::{
         NiTransformInterpolator, PathFlags, QuatTransform, Tread,
     },
     file::{Index, NifFile, NifVersion, SaveOptions},
-    object3d::Vec3,
+    object3d::{Quat, Vec3},
 };
 
 use crate::common::{reload_in_place, save, upstream};
@@ -25,7 +25,7 @@ const OLD: NifVersion = NifVersion::new(0x0A01006A, 10, 5);
 
 const POSE: QuatTransform = QuatTransform {
     translation: Vec3::new(1.0, 2.0, 3.0),
-    rotation: [0.0, 0.0, 1.0, 0.0],
+    rotation: Quat::new(0.0, 0.0, 1.0, 0.0),
     scale: 2.0,
 };
 

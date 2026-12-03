@@ -66,7 +66,7 @@ use nifly_sys::{
 use crate::{
     file::{Index, block_index_to_ffi, index_from_ffi},
     handle::{Edit, View},
-    object3d::{BoundingSphere, Matrix3, Transform, Vec3},
+    object3d::{BoundingSphere, Matrix3, Quat, Transform, Vec3},
     objects::{NiObject, Sealed},
 };
 
@@ -384,7 +384,7 @@ fn connect_points_ffi(
     let transforms = points
         .iter()
         .map(|p| {
-            let [w, x, y, z] = p.rotation;
+            let Quat { x, y, z, w } = p.rotation;
             types_ffi::ConnectPointTransform {
                 rotation_w: w,
                 rotation_x: x,

@@ -93,7 +93,7 @@ impl BhkWorldObject {
 /// 4's 130. Fields a file's version doesn't store can still be read and set, but aren't written
 /// when it's saved.
 ///
-/// Vectors are `[x, y, z, w]` in Havok units, and the rotation is a quaternion `[x, y, z, w]`.
+/// Vectors are in Havok units.
 impl BhkRigidBody {
     /// How the body responds to collisions, or `None` if the stored value isn't a
     /// [`CollisionResponse`].
@@ -122,14 +122,14 @@ impl BhkRigidBody {
         /// Values of unknown meaning.
         unknown_shorts, set_unknown_shorts: [u16; 6] =
             rigid_body_unknown_shorts, set_rigid_body_unknown_shorts;
-        translation, set_translation: [f32; 4] = rigid_body_translation, set_rigid_body_translation;
-        rotation, set_rotation: [f32; 4] = rigid_body_rotation, set_rigid_body_rotation;
-        linear_velocity, set_linear_velocity: [f32; 4] =
+        translation, set_translation: Vec4 = rigid_body_translation, set_rigid_body_translation;
+        rotation, set_rotation: Quat = rigid_body_rotation, set_rigid_body_rotation;
+        linear_velocity, set_linear_velocity: Vec4 =
             rigid_body_linear_velocity, set_rigid_body_linear_velocity;
-        angular_velocity, set_angular_velocity: [f32; 4] =
+        angular_velocity, set_angular_velocity: Vec4 =
             rigid_body_angular_velocity, set_rigid_body_angular_velocity;
         /// The center of mass.
-        center, set_center: [f32; 4] = rigid_body_center, set_rigid_body_center;
+        center, set_center: Vec4 = rigid_body_center, set_rigid_body_center;
         mass, set_mass: f32 = rigid_body_mass, set_rigid_body_mass;
         linear_damping, set_linear_damping: f32 = rigid_body_linear_damping, set_rigid_body_linear_damping;
         angular_damping, set_angular_damping: f32 = rigid_body_angular_damping, set_rigid_body_angular_damping;
@@ -202,10 +202,10 @@ impl BhkSimpleShapePhantom {
 
 impl BhkAabbPhantom {
     fields! {
-        /// The box's minimum corner, `[x, y, z, w]`.
-        aabb_min, set_aabb_min: [f32; 4] = aabb_phantom_min, set_aabb_phantom_min;
-        /// The box's maximum corner, `[x, y, z, w]`.
-        aabb_max, set_aabb_max: [f32; 4] = aabb_phantom_max, set_aabb_phantom_max;
+        /// The box's minimum corner.
+        aabb_min, set_aabb_min: Vec4 = aabb_phantom_min, set_aabb_phantom_min;
+        /// The box's maximum corner.
+        aabb_max, set_aabb_max: Vec4 = aabb_phantom_max, set_aabb_phantom_max;
     }
 }
 
@@ -233,10 +233,10 @@ impl BhkOrientHingedBodyAction {
         unknown_int_1, set_unknown_int_1: u32 = hinged_action_unknown_int_1, set_hinged_action_unknown_int_1;
         /// A value of unknown meaning.
         unknown_int_2, set_unknown_int_2: u32 = hinged_action_unknown_int_2, set_hinged_action_unknown_int_2;
-        /// The hinge axis in the body's space, `[x, y, z, w]`.
-        hinge_axis, set_hinge_axis: [f32; 4] = hinged_action_hinge_axis, set_hinged_action_hinge_axis;
-        /// The forward direction in the body's space, `[x, y, z, w]`.
-        forward, set_forward: [f32; 4] = hinged_action_forward, set_hinged_action_forward;
+        /// The hinge axis in the body's space.
+        hinge_axis, set_hinge_axis: Vec4 = hinged_action_hinge_axis, set_hinged_action_hinge_axis;
+        /// The forward direction in the body's space.
+        forward, set_forward: Vec4 = hinged_action_forward, set_hinged_action_forward;
         strength, set_strength: f32 = hinged_action_strength, set_hinged_action_strength;
         damping, set_damping: f32 = hinged_action_damping, set_hinged_action_damping;
     }

@@ -38,7 +38,7 @@ impl BsConnectPointParents {
                 ConnectPoint {
                     parent: ffi::connect_point_parent(&self.0, i).into(),
                     name: ffi::connect_point_name(&self.0, i).into(),
-                    rotation: [t.rotation_w, t.rotation_x, t.rotation_y, t.rotation_z],
+                    rotation: Quat::new(t.rotation_x, t.rotation_y, t.rotation_z, t.rotation_w),
                     translation: Vec3::from_ffi(t.translation),
                     scale: t.scale,
                 }
@@ -404,8 +404,7 @@ pub struct ConnectPoint {
     pub parent: BString,
     /// The point's name, which a [`BsConnectPointChildren`] refers to.
     pub name: BString,
-    /// The rotation as a quaternion `[w, x, y, z]`.
-    pub rotation: [f32; 4],
+    pub rotation: Quat,
     pub translation: Vec3,
     pub scale: f32,
 }

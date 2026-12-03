@@ -22,7 +22,7 @@ use nifly::{
         SkinAttach,
     },
     file::{Index, NifFile, NifVersion},
-    object3d::Vec3,
+    object3d::{Quat, Vec3},
     objects::{NiAvObject, NiType},
 };
 
@@ -162,7 +162,7 @@ fn lists_and_records() {
     let points = vec![ConnectPoint {
         parent: "Root".into(),
         name: "P-Point".into(),
-        rotation: [1.0, 0.0, 0.0, 0.0],
+        rotation: Quat::IDENTITY,
         translation: Vec3::new(4.0, 5.0, 6.0),
         scale: 2.0,
     }];

@@ -9,7 +9,7 @@ impl BhkHeightFieldShape {
     }
 }
 
-/// Vectors are `[x, y, z, w]` in Havok units.
+/// Vectors are in Havok units.
 impl BhkPlaneShape {
     converted_fields! {
         /// A vector of unknown meaning.
@@ -33,9 +33,9 @@ impl BhkPlaneShape {
 
     fields! {
         /// The half extents of the part of the plane that's used.
-        half_extents, set_half_extents: [f32; 4] = plane_shape_half_extents, set_plane_shape_half_extents;
+        half_extents, set_half_extents: Vec4 = plane_shape_half_extents, set_plane_shape_half_extents;
         /// The center of the part of the plane that's used.
-        center, set_center: [f32; 4] = plane_shape_center, set_plane_shape_center;
+        center, set_center: Vec4 = plane_shape_center, set_plane_shape_center;
     }
 }
 
@@ -74,7 +74,7 @@ impl BhkMultiSphereShape {
     }
 }
 
-/// Vectors are `[x, y, z, w]` in Havok units.
+/// Vectors are in Havok units.
 impl BhkConvexVerticesShape {
     converted_fields! {
         vertices_property, set_vertices_property: CInfoProperty =
@@ -86,29 +86,23 @@ impl BhkConvexVerticesShape {
     }
 
     /// The vertices whose convex hull is the shape.
-    pub fn vertices(&self) -> Vec<[f32; 4]> {
-        ffi::convex_vertices_list(&self.0, false)
-            .as_chunks::<4>()
-            .0
-            .to_vec()
+    pub fn vertices(&self) -> Vec<Vec4> {
+        vec4s(ffi::convex_vertices_list(&self.0, false))
     }
 
-    pub fn set_vertices(&mut self, vertices: &[[f32; 4]]) {
-        ffi::set_convex_vertices_list(self.ffi_mut(), false, vertices.as_flattened());
+    pub fn set_vertices(&mut self, vertices: &[Vec4]) {
+        ffi::set_convex_vertices_list(self.ffi_mut(), false, &flat_vec4s(vertices));
     }
 
     /// The hull's faces as planes: an outward normal in `x`, `y` and `z`, and the plane's
     /// distance from the origin, negated, in `w`. They aren't updated when the
     /// [vertices](Self::vertices) change.
-    pub fn normals(&self) -> Vec<[f32; 4]> {
-        ffi::convex_vertices_list(&self.0, true)
-            .as_chunks::<4>()
-            .0
-            .to_vec()
+    pub fn normals(&self) -> Vec<Vec4> {
+        vec4s(ffi::convex_vertices_list(&self.0, true))
     }
 
-    pub fn set_normals(&mut self, normals: &[[f32; 4]]) {
-        ffi::set_convex_vertices_list(self.ffi_mut(), true, normals.as_flattened());
+    pub fn set_normals(&mut self, normals: &[Vec4]) {
+        ffi::set_convex_vertices_list(self.ffi_mut(), true, &flat_vec4s(normals));
     }
 }
 
@@ -119,13 +113,13 @@ impl BhkBoxShape {
     }
 }
 
-/// Points are `[x, y, z, w]` in Havok units.
+/// Points are in Havok units.
 impl BhkCylinderShape {
     fields! {
         /// The center of one end.
-        vertex_a, set_vertex_a: [f32; 4] = cylinder_shape_vertex_a, set_cylinder_shape_vertex_a;
+        vertex_a, set_vertex_a: Vec4 = cylinder_shape_vertex_a, set_cylinder_shape_vertex_a;
         /// The center of the other end.
-        vertex_b, set_vertex_b: [f32; 4] = cylinder_shape_vertex_b, set_cylinder_shape_vertex_b;
+        vertex_b, set_vertex_b: Vec4 = cylinder_shape_vertex_b, set_cylinder_shape_vertex_b;
         /// The cylinder's radius.
         cylinder_radius, set_cylinder_radius: f32 = cylinder_shape_radius, set_cylinder_shape_radius;
     }
@@ -233,8 +227,8 @@ impl BhkMoppBvTreeShape {
     }
 
     fields! {
-        /// The code's origin, `[x, y, z, w]` in Havok units.
-        mopp_offset, set_mopp_offset: [f32; 4] = mopp_offset, set_mopp_offset;
+        /// The code's origin, in Havok units.
+        mopp_offset, set_mopp_offset: Vec4 = mopp_offset, set_mopp_offset;
         /// The code's scale.
         mopp_scale, set_mopp_scale: f32 = mopp_scale, set_mopp_scale;
         /// How the code was built, as a raw value. Only saved from Fallout 3 on.
