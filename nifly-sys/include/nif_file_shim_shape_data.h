@@ -369,12 +369,21 @@ inline bool set_shape_triangles(
     return true;
 }
 
+// Whether a BSGeometry mesh's 16-bit vertex count is its number of vertices.
+// Upstream's normals and tangents size arrays by that count but fill them per
+// vertex: past 65535 vertices, tangents are written out of bounds and locked
+// normals past the count zeroed.
+inline bool mesh_vertex_count_fits(const nifly::BSGeometryMeshData& mesh) {
+    return mesh.GetNumVertices() == mesh.vertices.size();
+}
+
 // NifFile::CalcNormalsForShape on the shape at `shape_index`, which returns
 // nothing. Returns whether normals were calculated. Upstream only recalculates
 // normals NiTriShapeData and NiTriStripsData already have, and for other
-// geometry data (lines, BSGeometry meshes) just turns them on, zeroed; this
-// turns them on for the former first and rejects the latter. It also skips
-// Skyrim model-space shaders unless `force`.
+// geometry data (lines) just turns them on, zeroed; this turns them on for the
+// former first and rejects the latter. It also skips Skyrim model-space shaders
+// unless `force`. BSGeometry meshes are rejected unless their 16-bit vertex
+// count matches the vertices (see mesh_vertex_count_fits).
 inline bool calc_shape_normals(
     nifly::NifFile& file,
     uint32_t shape_index,
@@ -388,7 +397,10 @@ inline bool calc_shape_normals(
         return false;
 
     auto data = file.GetGeometryData(shape);
-    if (data) {
+    if (auto mesh = dynamic_cast<nifly::BSGeometryMeshData*>(data)) {
+        if (!mesh_vertex_count_fits(*mesh))
+            return false;
+    } else if (data) {
         if (!dynamic_cast<nifly::NiTriShapeData*>(data)
             && !dynamic_cast<nifly::NiTriStripsData*>(data))
             return false;
@@ -410,14 +422,20 @@ inline bool calc_shape_normals(
 
 // NifFile::CalcTangentsForShape on the shape at `shape_index`, which returns
 // nothing. Returns whether tangents were calculated. Upstream does nothing
-// without normals and UVs, and for other geometry data (lines, BSGeometry
-// meshes) only turns tangents on, zeroed; both are rejected here.
+// without normals and UVs (BSGeometry meshes: without normals), and for other
+// geometry data (lines) only turns tangents on, zeroed; both are rejected
+// here, as are BSGeometry meshes failing mesh_vertex_count_fits.
 inline bool calc_shape_tangents(nifly::NifFile& file, uint32_t shape_index) {
     auto shape = file.GetHeader().GetBlock<nifly::NiShape>(shape_index);
     if (!shape)
         return false;
 
-    if (auto data = file.GetGeometryData(shape)) {
+    auto data = file.GetGeometryData(shape);
+    if (auto mesh = dynamic_cast<nifly::BSGeometryMeshData*>(data)) {
+        if (!mesh_vertex_count_fits(*mesh)
+            || mesh->normals.size() != mesh->vertices.size())
+            return false;
+    } else if (data) {
         if (!dynamic_cast<nifly::NiTriShapeData*>(data)
             && !dynamic_cast<nifly::NiTriStripsData*>(data))
             return false;

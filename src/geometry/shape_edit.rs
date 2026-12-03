@@ -215,8 +215,9 @@ impl Edit<'_, NiShape> {
     /// normals.
     ///
     /// Returns `false`, changing nothing, if the shape has no triangle data (an
-    /// [`NiTriShape`], [`NiTriStrips`] or [`BsTriShape`]), or is a Skyrim shape whose shader
-    /// uses model-space normals and `force_model_space` is off.
+    /// [`NiTriShape`], [`NiTriStrips`], [`BsTriShape`] or [`BsGeometry`]), is a [`BsGeometry`]
+    /// with more than 65535 vertices in its first mesh, or is a Skyrim shape whose shader uses
+    /// model-space normals and `force_model_space` is off.
     ///
     /// # Compatibility
     ///
@@ -243,8 +244,16 @@ impl Edit<'_, NiShape> {
     /// normal. Where the u direction is nearly parallel to the normal, the bitangent may end up
     /// skewed or zero.
     ///
+    /// A [`BsGeometry`]'s first mesh is the exception, as the format wants: tangents follow the
+    /// u direction, bitangents are the cross product of normal and tangent, and each vertex's
+    /// tangent W (see [`tangent_ws`](BsGeometryMeshData::tangent_ws)) is 0 where that bitangent
+    /// points against the v direction, 3 otherwise. Without UVs any perpendicular tangent is
+    /// used.
+    ///
     /// Returns `false`, changing nothing, if the shape has no triangle data (an
-    /// [`NiTriShape`], [`NiTriStrips`] or [`BsTriShape`]) or it has no normals or UVs.
+    /// [`NiTriShape`], [`NiTriStrips`], [`BsTriShape`] or [`BsGeometry`]), it has no normals,
+    /// it has no UVs and isn't a [`BsGeometry`], or it's a [`BsGeometry`] with more than 65535
+    /// vertices in its first mesh.
     pub fn calc_tangents(&mut self) -> bool {
         let (shape, file) = (self.index(), self.file_mut());
         block_index_to_ffi(shape)
