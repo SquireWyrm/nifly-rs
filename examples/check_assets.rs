@@ -387,6 +387,7 @@ fn check_file(path: &Path) -> Report {
     };
     let options = LoadOptions {
         is_terrain: extension(path).as_deref() == Some("btr"),
+        ..Default::default()
     };
     let nif = match NifFile::load(bytes.as_slice(), Some(options)) {
         Ok(nif) => nif,
@@ -593,7 +594,7 @@ fn check_shapes(nif: &NifFile, r: &mut Report) {
     }
 }
 
-fn check_round_trip(original: &[u8], options: LoadOptions, r: &mut Report) {
+fn check_round_trip(original: &[u8], options: LoadOptions<'_>, r: &mut Report) {
     let load = |bytes: &[u8]| NifFile::load(bytes, Some(options));
     let save =
         |nif: &mut NifFile, opts: SaveOptions| nif.to_bytes(Some(opts)).map_err(|e| e.to_string());

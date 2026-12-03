@@ -177,10 +177,88 @@ class SourceTextureRestore {
     std::unordered_map<const nifly::NiSourceTexture*, bool> flags;
 };
 
+// Private NifFile fields (private_access.cpp).
+std::vector<std::unique_ptr<nifly::NiObject>>& blocks_field(nifly::NifFile& f);
+bool& valid_field(nifly::NifFile& f);
+bool& has_unknown_field(nifly::NifFile& f);
+bool& terrain_field(nifly::NifFile& f);
+
+// NifFile::Load, keeping blocks whose type is in `unparsed` as their stored bytes
+// (NiUnknown), as nifly keeps blocks of types it has no factory for. Files
+// before 20.2.0.5 store no block sizes, so they parse every block. A copy of
+// NifFile::Load (NifFile.cpp) otherwise: keep it in step when updating nifly.
+inline int load_unparsed(
+    nifly::NifFile& nif,
+    std::istream& in,
+    bool is_terrain,
+    rust::Slice<const rust::Str> unparsed
+) {
+    nif.Clear();
+    terrain_field(nif) = is_terrain;
+    if (!in) {
+        nif.Clear();
+        return 1;
+    }
+
+    auto& hdr = nif.GetHeader();
+    nifly::NiIStream stream(&in, &hdr);
+    hdr.Get(stream);
+    if (!hdr.IsValid()) {
+        nif.Clear();
+        return 1;
+    }
+    auto& version = hdr.GetVersion();
+    if (!(version.IsMW() || version.IsOB() || version.IsFO3() || version.IsSK()
+          || version.IsSSE() || version.IsFO4() || version.IsFO76()
+          || version.IsSF() || version.IsSpecial())) {
+        nif.Clear();
+        return 2;
+    }
+
+    bool sized = version.File() >= nifly::V20_2_0_5;
+    auto skipped = [&](const std::string& type) {
+        return sized
+            && std::any_of(unparsed.begin(), unparsed.end(), [&](rust::Str s) {
+                   return type.size() == s.size()
+                       && std::memcmp(type.data(), s.data(), s.size()) == 0;
+               });
+    };
+    auto& blocks = blocks_field(nif);
+    uint32_t count = hdr.GetNumBlocks();
+    blocks.resize(count);
+    auto& factories = nifly::NiFactoryRegister::Get();
+    for (uint32_t i = 0; i < count; i++) {
+        std::string type = hdr.HasInlineBlockTypes()
+            ? hdr.ReadBlockType(stream)
+            : hdr.GetBlockTypeStringById(i);
+        auto* factory =
+            skipped(type) ? nullptr : factories.GetFactoryByName(type);
+        if (factory) {
+            blocks[i] = factory->Load(stream);
+        } else if (sized) {
+            has_unknown_field(nif) = true;
+            blocks[i] =
+                std::make_unique<nifly::NiUnknown>(stream, hdr.GetBlockSize(i));
+        } else {
+            nif.Clear();
+            return 3;
+        }
+    }
+
+    hdr.GetFooter(stream);
+    hdr.SetBlockReference(&blocks);
+    nif.PrepareData();
+    valid_field(nif) = true;
+    return 0;
+}
+
 // Reader errors propagate as the rust::Error thrown by the streambuf, so they
 // aren't mistaken for a malformed file.
-inline LoadResult
-load_nif(read_bridge::RustReader& reader, LoadOptions options) {
+inline LoadResult load_nif(
+    read_bridge::RustReader& reader,
+    LoadOptions options,
+    rust::Slice<const rust::Str> unparsed
+) {
     read_bridge::RustIStream in(reader);
     in.exceptions(std::ios::badbit);
 
@@ -191,7 +269,9 @@ load_nif(read_bridge::RustReader& reader, LoadOptions options) {
     auto nif = std::make_unique<nifly::NifFile>();
     nifly::NifLoadOptions nifly_options;
     nifly_options.isTerrain = options.is_terrain;
-    int code = nif->Load(in, nifly_options);
+    int code = unparsed.empty()
+        ? nif->Load(in, nifly_options)
+        : load_unparsed(*nif, in, options.is_terrain, unparsed);
     if (code == 0)
         fix_read_lighting_shader_types(*nif);
 

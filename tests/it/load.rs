@@ -6,9 +6,14 @@ use std::{
 };
 
 use nifly::{
+    collision::BhkCollisionObject,
     error::{Error, LoadError},
     file::{LoadOptions, NifFile},
+    geometry::BsTriShape,
+    nodes::NiNode,
 };
+
+use crate::common::save_in_place;
 
 #[test]
 fn load_from_borrowed_file_and_reuse_it() {
@@ -102,7 +107,14 @@ fn terrain_option() {
     let explicit_default = NifFile::load(bytes.as_slice(), Some(LoadOptions::default())).unwrap();
     assert!(!explicit_default.is_terrain());
 
-    let terrain = NifFile::load(bytes.as_slice(), Some(LoadOptions { is_terrain: true })).unwrap();
+    let terrain = NifFile::load(
+        bytes.as_slice(),
+        Some(LoadOptions {
+            is_terrain: true,
+            ..Default::default()
+        }),
+    )
+    .unwrap();
     assert!(terrain.is_terrain());
 }
 
@@ -113,7 +125,13 @@ fn open_reads_a_path() {
     assert_eq!(opened.blocks().count(), loaded.blocks().count());
     assert_eq!(opened.root_node().unwrap().name(), "Suzanne");
 
-    let terrain = NifFile::open("assets/Suzanne.nif", Some(LoadOptions { is_terrain: true }));
+    let terrain = NifFile::open(
+        "assets/Suzanne.nif",
+        Some(LoadOptions {
+            is_terrain: true,
+            ..Default::default()
+        }),
+    );
     assert!(terrain.is_ok());
 }
 
@@ -123,4 +141,42 @@ fn open_missing_file_is_an_io_error() {
         Err(Error::Io(e)) => assert_eq!(e.kind(), io::ErrorKind::NotFound),
         other => panic!("expected an i/o error, got {:?}", other.err()),
     }
+}
+
+#[test]
+fn unparsed_blocks_load_as_unknown_and_save_unchanged() {
+    let bytes = fs::read("assets/Suzanne.nif").unwrap();
+    let mut parsed = NifFile::load(bytes.as_slice(), None).unwrap();
+    let options = LoadOptions {
+        unparsed: &["BSTriShape"],
+        ..Default::default()
+    };
+    let mut raw = NifFile::load(bytes.as_slice(), Some(options)).unwrap();
+
+    assert!(!parsed.has_unknown());
+    assert!(raw.has_unknown());
+    assert!(parsed.blocks_of::<BsTriShape>().count() > 0);
+    assert_eq!(raw.blocks_of::<BsTriShape>().count(), 0);
+    assert_eq!(raw.blocks().count(), parsed.blocks().count());
+    // other blocks still parse
+    for count in [
+        |nif: &NifFile| nif.blocks_of::<NiNode>().count(),
+        |nif: &NifFile| nif.blocks_of::<BhkCollisionObject>().count(),
+    ] {
+        assert!(count(&raw) > 0);
+        assert_eq!(count(&raw), count(&parsed));
+    }
+    assert_eq!(save_in_place(&mut raw), save_in_place(&mut parsed));
+}
+
+#[test]
+fn unparsed_needs_block_sizes() {
+    let bytes = fs::read("assets/Strips_MW.nif").unwrap();
+    let options = LoadOptions {
+        unparsed: &["NiTriStrips"],
+        ..Default::default()
+    };
+    let nif = NifFile::load(bytes.as_slice(), Some(options)).unwrap();
+    assert!(!nif.has_unknown());
+    assert!(nif.blocks().any(|b| b.block_name() == "NiTriStrips"));
 }

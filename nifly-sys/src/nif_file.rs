@@ -164,7 +164,7 @@ pub mod ffi {
         type NifFile;
         // GetHeader: not bound; shims use it, and header operations are bound individually
         // CopyFrom: bound through the copy constructor as `clone_nif` (shim), for `Clone`
-        // Load: bound as `load_nif` (shim)
+        // Load: bound as `load_nif` (shim); with unparsed block types, copied as `load_unparsed`
         // Save: bound as `save_nif` (shim)
         fn Optimize(self: Pin<&mut NifFile>);
         // OptimizeFor: bound as `optimize_for` (shim)
@@ -352,7 +352,12 @@ pub mod ffi {
         include!("nif_file_shim.h");
 
         /// `NifFile::Load(std::istream&)` through a `RustIStream`. Reader errors come back as `Err`.
-        fn load_nif(reader: &mut RustReader<'_>, options: LoadOptions) -> Result<LoadResult>;
+        /// Blocks of the types in `unparsed` are kept as raw bytes, as unknown blocks are.
+        fn load_nif(
+            reader: &mut RustReader<'_>,
+            options: LoadOptions,
+            unparsed: &[&str],
+        ) -> Result<LoadResult>;
 
         /// A deep copy, through `NifFile`'s copy constructor (`CopyFrom`).
         fn clone_nif(file: &NifFile) -> UniquePtr<NifFile>;
