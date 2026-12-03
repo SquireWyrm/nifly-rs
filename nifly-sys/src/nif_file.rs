@@ -229,9 +229,8 @@ pub mod ffi {
         // CloneShape: bound as `Edit::clone_shape` / `clone_shape_from` (shims), cross-file only between
         //   files of the same game
         // CloneNamedNode: reimplemented on a given node as `clone_node` / `clone_node_from` (shims)
-        // CreateShapeFromData: bound as `create_shape` (shim), with validation. Oblivion and
-        //   Starfield are refused because of an upstream issue: their files get Fallout 3 blocks
-        //   (see the shim).
+        // CreateShapeFromData: bound as `create_shape` (shim), with validation. Oblivion is
+        //   refused because of an upstream issue: its files get Fallout 3 blocks (see the shim).
         // GetShapeNames: `shape_names()` in Rust, over `block`
         // GetShapes: `shapes()` in Rust, over `block`
         // RenameShape: not bound; use `NiObjectNet::set_name`

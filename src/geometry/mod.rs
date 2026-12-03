@@ -311,7 +311,8 @@ impl NifFile {
     /// a default shader and texture set where the version has them. `triangles` index into
     /// `vertices`; `uvs` and `normals`, if given, have one entry per vertex. Without them the
     /// shape has no normals (see [`calc_normals`](Edit::calc_normals)), and no UVs
-    /// except on a [`BsTriShape`], which always stores them (as zeros).
+    /// except on a [`BsTriShape`], which always stores them (as zeros), and a [`BsGeometry`],
+    /// which always has normals (calculated) and tangents.
     ///
     /// | Version | Shape | Shading |
     /// |---|---|---|
@@ -320,13 +321,15 @@ impl NifFile {
     /// | Skyrim LE | [`NiTriShape`] | `BSLightingShaderProperty` |
     /// | Fallout 3 and New Vegas | [`NiTriShape`] | `BSShaderPPLightingProperty` |
     /// | Morrowind | [`NiTriShape`] | `NiMaterialProperty`, `NiTexturingProperty` |
+    /// | Starfield | [`BsGeometry`] | `BSLightingShaderProperty`, no texture set |
     ///
-    /// Other versions aren't supported:
+    /// Oblivion isn't supported: it shades shapes with an `NiMaterialProperty` and
+    /// `NiTexturingProperty`, like Morrowind, but this would give it the Fallout 3 shader, which
+    /// Oblivion doesn't have.
     ///
-    /// - **Oblivion** shades shapes with an `NiMaterialProperty` and `NiTexturingProperty`, like
-    ///   Morrowind, but this would give it the Fallout 3 shader, which Oblivion doesn't have.
-    /// - **Starfield** keeps geometry in [`BsGeometry`] shapes whose mesh data lives in separate
-    ///   `.mesh` files, which this doesn't create.
+    /// A Starfield shape keeps its geometry in one external mesh with an empty path. The NIF
+    /// saves only the path, so give it one with [`set_mesh_path`](Edit::set_mesh_path) and write
+    /// the `.mesh` file with [`save_mesh`](View::save_mesh).
     ///
     /// New blocks are added at the end, so existing block indices don't change. Returns the
     /// shape's index, or `None`, changing nothing, if the version isn't supported, the file has no

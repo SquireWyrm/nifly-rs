@@ -146,16 +146,14 @@ Replaces `BSPackedCombinedSharedGeomDataExtra`.
 
 Replaces `BSGeometry`.
 
-- **Problem:** Mesh positions are stored as 16-bit fractions of the mesh's `scale`, which nifly
-  writes as read: a position moved outside that range overflows (undefined behaviour in C++, a wrap
-  in practice), and a new mesh's scale of 0 stops the write before the vertices. Writing also drops
-  the second UV set and cuts the first to 65535 entries.
+- **Problem:** Writing drops the second UV set and cuts the first to 65535 entries. Mesh positions
+  are stored as 16-bit fractions of the mesh's `scale`; nifly widens a scale the positions have
+  outgrown to whole metres and stores it, so saving changes the mesh in memory.
 - **Fix:** `Geometry` writes internal meshes with `write_mesh_data`, also used for external `.mesh`
   files. It writes a scale widened to fit the positions (`fitted_mesh_scale`), both UV sets and each
   array at its own length, without changing the mesh.
 - **nifly code:** [scale][geom-scale], [positions][geom-pos], [65535 cap][geom-cap], [UVs][geom-uv]
-- **Evidence:** Real files: nifly's Starfield test mesh lost a second UV set the test gave it, and
-  its vertices moved past the scale came back wrong (both tests fail with the stored scale). The
+- **Evidence:** Real files: nifly's Starfield test mesh lost a second UV set the test gave it. The
   fixed writer matches nifly's expected test file byte for byte.
 
 #### `BlendInterpolatorFactory`
@@ -287,8 +285,8 @@ Kind: undoes nifly's change.
 - **Fix:** Records which geometry data had the flag and sets it again after the save.
 - **nifly code:** writing [clears the flag][tangent] (Geometry.cpp:55-57). The next save's
   `FinalizeData` checks [`HasTangents`][tangent-has], which reads that flag, and without it
-  [calls `DeleteBinaryTangentData`][tangent-finalize] (NifFile.cpp:2135-2143), which
-  [deletes the block][tangent-delete] (NifFile.cpp:3863-3871).
+  [calls `DeleteBinaryTangentData`][tangent-finalize] (NifFile.cpp:2136-2144), which
+  [deletes the block][tangent-delete] (NifFile.cpp:3912-3920).
 - **Evidence:** Real files: nifly's `TestNifFile_Skinned_OB` shrank from 140,607 to 108,034 bytes on
   its second save.
 
@@ -366,9 +364,8 @@ against real files from the affected games before they're reported.
 ### `BSGeometryMeshData::Sync`
 
 - **Code:** [scale][geom-scale], [positions][geom-pos], [UVs][geom-uv]
-- **Suggested fix:** When writing: widen `scale` to cover the positions (or write a fitted value
-  without storing it), call `SetUVs` only when reading, and size each UV set and array from its own
-  count, not the 16-bit vertex count.
+- **Suggested fix:** When writing: write a fitted scale without storing it, call `SetUVs` only
+  when reading, and size each UV set and array from its own count, not the 16-bit vertex count.
 - **Removes:** `Geometry`, `GeometryFactory`, `write_mesh_data`
 
 ### `NiBlendInterpolator::GetChildRefs`, `GetChildIndices`
@@ -455,28 +452,28 @@ against real files from the affected games before they're reported.
 [x-sequence]: https://github.com/niftools/nifxml/blob/292bb9403cbf4052c58d66e80906b6bde1700779/nif.xml#L4208-L4209
 [x-anim-note]: https://github.com/niftools/nifxml/blob/292bb9403cbf4052c58d66e80906b6bde1700779/nif.xml#L6898-L6900
 [x-shader-type]: https://github.com/niftools/nifxml/blob/292bb9403cbf4052c58d66e80906b6bde1700779/nif.xml#L1429-L1438
-[src-tex]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Objects.cpp#L281-L288
-[spot]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Objects.cpp#L391
-[packed]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/ExtraData.cpp#L293-L294
-[packed-data]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/ExtraData.cpp#L128-L134
-[geom-scale]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L1650-L1652
-[geom-cap]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L1656-L1660
-[geom-pos]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L1681-L1683
-[geom-uv]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L1693-L1709
-[tangent]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L55-L57
-[float-ctrl]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Animation.cpp#L459-L461
-[blend]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Animation.cpp#L739-L749
-[sequence]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Animation.cpp#L945-L953
-[anim-note]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Animation.cpp#L983-L986
-[emitter]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Particles.cpp#L962
-[rotation]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Particles.cpp#L524-L533
-[mesh-psys]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Particles.cpp#L372-L375
-[shader-type]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Shaders.cpp#L412-L421
-[shader-fields]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Shaders.cpp#L534
-[tri-read]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L505-L511
-[tri-finalize]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/NifFile.cpp#L2090-L2098
-[tri-calc]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/Geometry.cpp#L1145
+[src-tex]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Objects.cpp#L281-L288
+[spot]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Objects.cpp#L391
+[packed]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/ExtraData.cpp#L293-L294
+[packed-data]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/ExtraData.cpp#L128-L134
+[geom-scale]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L1640-L1643
+[geom-cap]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L1661-L1665
+[geom-pos]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L1686-L1688
+[geom-uv]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L1698-L1714
+[tangent]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L55-L57
+[float-ctrl]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Animation.cpp#L459-L461
+[blend]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Animation.cpp#L739-L749
+[sequence]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Animation.cpp#L945-L953
+[anim-note]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Animation.cpp#L983-L986
+[emitter]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Particles.cpp#L962
+[rotation]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Particles.cpp#L524-L533
+[mesh-psys]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Particles.cpp#L372-L375
+[shader-type]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Shaders.cpp#L412-L421
+[shader-fields]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Shaders.cpp#L534
+[tri-read]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L505-L511
+[tri-finalize]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/NifFile.cpp#L2091-L2099
+[tri-calc]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/Geometry.cpp#L1145
 [x-tri-size]: https://github.com/niftools/nifxml/blob/292bb9403cbf4052c58d66e80906b6bde1700779/nif.xml#L8251-L8254
-[tangent-has]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/include/Geometry.hpp#L193
-[tangent-finalize]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/NifFile.cpp#L2135-L2143
-[tangent-delete]: https://github.com/ousnius/nifly/blob/68bb80893a65b1f17393bb21c9ad803add2594d8/src/NifFile.cpp#L3863-L3871
+[tangent-has]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/include/Geometry.hpp#L193
+[tangent-finalize]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/NifFile.cpp#L2136-L2144
+[tangent-delete]: https://github.com/ousnius/nifly/blob/47993ec6540a09453f6d53fded6c1eec91dcf3eb/src/NifFile.cpp#L3912-L3920

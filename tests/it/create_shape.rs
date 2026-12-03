@@ -3,7 +3,8 @@
 use crate::common::{UPSTREAM, open, reload, shape};
 
 use nifly::{
-    file::{Index, NifFile},
+    file::{Index, NifFile, NifVersion},
+    geometry::NiShape,
     object3d::Vec3,
 };
 
@@ -147,11 +148,58 @@ fn none_changes_nothing() {
     );
     assert_eq!(nif.blocks().count(), count);
 
-    // Versions it can't build shapes for.
-    for file in ["TestNifFile_Skinned_OB", "TestNifFile_SF"] {
-        let mut nif = open(format!("{UPSTREAM}/{file}.nif"));
-        let count = nif.blocks().count();
-        assert_eq!(quad(&mut nif), None, "{file}");
-        assert_eq!(nif.blocks().count(), count, "{file}");
+    // A version it can't build shapes for.
+    let mut nif = open(format!("{UPSTREAM}/TestNifFile_Skinned_OB.nif"));
+    let count = nif.blocks().count();
+    assert_eq!(quad(&mut nif), None);
+    assert_eq!(nif.blocks().count(), count);
+}
+
+#[test]
+fn starfield_geometry_goes_to_a_mesh_file() {
+    let mut nif = NifFile::create(NifVersion::STARFIELD);
+    let index = nif
+        .create_shape("Quad", &VERTICES, &TRIANGLES, Some(&UVS), None)
+        .unwrap();
+    let s = shape(&nif, "Quad");
+    assert_eq!(s.block_name(), "BSGeometry");
+    let view = nif.view_of(s).unwrap();
+    assert_eq!(
+        view.shader().unwrap().block_name(),
+        "BSLightingShaderProperty"
+    );
+    assert_eq!(view.mesh_paths(), [""]);
+    // Normals are calculated: the format always has them.
+    assert!(
+        view.normals()
+            .unwrap()
+            .iter()
+            .all(|n| (n.z - 1.0).abs() < 1e-5)
+    );
+
+    assert!(nif.edit::<NiShape>(index).unwrap().set_mesh_path(0, "quad"));
+    let mut mesh = Vec::new();
+    let s = shape(&nif, "Quad");
+    assert!(nif.view_of(s).unwrap().save_mesh(0, &mut mesh).unwrap());
+
+    let mut saved = reload(&mut nif);
+    let index = saved.shapes().indices().next().unwrap();
+    assert_eq!(
+        saved.view_of(shape(&saved, "Quad")).unwrap().mesh_paths(),
+        ["quad"]
+    );
+    assert!(
+        saved
+            .edit::<NiShape>(index)
+            .unwrap()
+            .load_mesh(0, mesh.as_slice())
+            .unwrap()
+    );
+    let view = saved.view_of(shape(&saved, "Quad")).unwrap();
+    assert_eq!(view.triangles().unwrap(), TRIANGLES);
+    assert_eq!(view.uvs().unwrap(), UVS);
+    // Positions are packed to 16 bits.
+    for (v, expected) in view.vertices().unwrap().iter().zip(VERTICES) {
+        assert!((*v - expected).length() < 1e-3, "{v:?}");
     }
 }
