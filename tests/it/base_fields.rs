@@ -66,6 +66,10 @@ fn object_fields_round_trip() {
     let node = reload_in_place(&mut nif);
     let node = node.block_of::<NiAvObject>(root).unwrap();
     assert_eq!((node.bounding_volume(), node.raw_flags()), (None, 5));
+    assert!(node.is_hidden());
+    let node = nif.block_of_mut::<NiAvObject>(root).unwrap();
+    node.set_raw_flags(0x1234);
+    assert!(!node.is_hidden());
 }
 
 #[test]

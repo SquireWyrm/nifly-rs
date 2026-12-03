@@ -220,6 +220,39 @@ pub struct MeshChunk {
     pub welding_info: Vec<u16>,
 }
 
+impl MeshChunk {
+    /// The vertices in Havok units, in the space of the chunk's
+    /// [transform](Self::transform_index). A trailing partial triple is ignored.
+    pub fn positions(&self) -> Vec<Vec3> {
+        let [x, y, z, _] = self.translation;
+        let (triples, _) = self.vertices.as_chunks::<3>();
+        triples
+            .iter()
+            .map(|v| {
+                let [vx, vy, vz] = v.map(|c| f32::from(c) / 1000.0);
+                Vec3::new(x + vx, y + vy, z + vz)
+            })
+            .collect()
+    }
+
+    /// The triangles, as indices into the [positions](Self::positions): the strips' (as
+    /// [`NiTriStripsData::triangles`] makes them), then the plain ones. Strips running past the
+    /// indices are cut short, and a trailing partial triangle is ignored. Indices aren't checked
+    /// against the positions.
+    pub fn triangles(&self) -> Vec<[u16; 3]> {
+        let mut out = Vec::with_capacity(self.indices.len());
+        let mut start = 0;
+        for &len in &self.strips {
+            let end = (start + usize::from(len)).min(self.indices.len());
+            strip_triangles(&self.indices[start..end], &mut out);
+            start = end;
+        }
+        let (plain, _) = self.indices[start..].as_chunks::<3>();
+        out.extend_from_slice(plain);
+        out
+    }
+}
+
 /// Lists and fields aren't checked against each other, except big triangles against big
 /// vertices.
 impl BhkCompressedMeshShapeData {

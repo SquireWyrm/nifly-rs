@@ -86,7 +86,7 @@ use crate::{
     effects::Plane,
     extra_data::{BsExtraData, NiExtraData, joined},
     file::{Index, NifFile, index_from_ffi},
-    geometry::NiTriStripsData,
+    geometry::{NiTriStripsData, strip_triangles},
     handle::{Edit, View},
     iter::{BlockIter, RefIndices},
     object3d::{BoundingSphere, BoundingVolume, Vec3},

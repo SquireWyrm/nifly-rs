@@ -226,6 +226,11 @@ impl NiAvObject {
         ffi::flags(&self.0)
     }
 
+    /// Whether the hidden flag (bit 0) is set, which hides the object and everything under it.
+    pub fn is_hidden(&self) -> bool {
+        self.raw_flags() & 1 != 0
+    }
+
     /// Sets the flags. Files before Fallout 3 save only the low 16 bits.
     pub fn set_raw_flags(&mut self, flags: u32) {
         ffi::set_flags(self.ffi_mut(), flags);

@@ -206,6 +206,17 @@ fn vec3s(v: Vec<nifly_sys::object_3d::ffi::Vec3>) -> Vec<Vec3> {
     v.into_iter().map(Vec3::from_ffi).collect()
 }
 
+/// Appends the triangles of a strip to `out`, skipping degenerate ones and flipping every
+/// other one so all face the same way, as shapes' triangles do.
+pub(crate) fn strip_triangles(strip: &[u16], out: &mut Vec<[u16; 3]>) {
+    for (i, w) in strip.windows(3).enumerate() {
+        let [a, b, c] = [w[0], w[1], w[2]];
+        if a != b && b != c && c != a {
+            out.push(if i % 2 == 0 { [a, b, c] } else { [a, c, b] });
+        }
+    }
+}
+
 /// Joins `lists` for the bridge: the values and each list's length.
 fn joined_u16<S: AsRef<[u16]>>(lists: &[S]) -> (Vec<u16>, Vec<usize>) {
     (
