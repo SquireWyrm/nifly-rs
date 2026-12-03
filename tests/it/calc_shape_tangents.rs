@@ -1,8 +1,14 @@
 //! Tests for NifFile::calc_shape_tangents.
 
-use crate::common::{load, reload, shape, shape_index, upstream};
+use crate::common::{
+    load, overfill_starfield_mesh, reload, shape, shape_index, starfield_with_mesh, upstream,
+};
 
-use nifly::{file::NifFile, object3d::Vec3};
+use nifly::{
+    file::NifFile,
+    geometry::{BsGeometry, NiShape},
+    object3d::Vec3,
+};
 
 /// (tangents, bitangents) of the shape named `name`.
 fn frame(nif: &NifFile, name: &str) -> (Vec<Vec3>, Vec<Vec3>) {
@@ -145,11 +151,26 @@ fn false_without_normals_and_uvs() {
             .is_some_and(|mut e| e.calc_tangents())
     );
 
-    let mut nif = upstream("TestNifFile_SF");
-    let shape = nif.shapes().indices().next().unwrap();
+    // Starfield meshes past 65535 vertices are left alone.
+    let (mut nif, shape) = starfield_with_mesh();
+    overfill_starfield_mesh(&mut nif, shape);
+    let before = nif
+        .block_of::<BsGeometry>(shape)
+        .unwrap()
+        .mesh(0)
+        .unwrap()
+        .tangents();
     assert!(
         !nif.edit::<nifly::geometry::NiShape>(shape)
             .is_some_and(|mut e| e.calc_tangents())
+    );
+    assert_eq!(
+        nif.block_of::<BsGeometry>(shape)
+            .unwrap()
+            .mesh(0)
+            .unwrap()
+            .tangents(),
+        before
     );
 
     let mut nif = cube();
@@ -161,4 +182,49 @@ fn false_without_normals_and_uvs() {
             "{i}"
         );
     }
+}
+
+#[test]
+fn starfield_mesh() {
+    let (mut nif, shape) = starfield_with_mesh();
+    assert!(nif.edit::<NiShape>(shape).unwrap().calc_tangents());
+    let mesh = nif.block_of::<BsGeometry>(shape).unwrap().mesh(0).unwrap();
+    let (normals, tangents, ws) = (mesh.normals(), mesh.tangents(), mesh.tangent_ws());
+    assert_eq!(tangents.len(), normals.len());
+    assert!(ws.iter().all(|&w| w == 0 || w == 3));
+    for (n, t) in normals.iter().zip(&tangents) {
+        assert!(
+            (t.length() - 1.0).abs() < 1e-3 && t.dot(*n).abs() < 1e-2,
+            "{n:?} {t:?}"
+        );
+    }
+}
+
+#[test]
+fn starfield_follows_u() {
+    let mut nif = NifFile::create(nifly::file::NifVersion::STARFIELD);
+    let vertices = [
+        Vec3::new(0.0, 0.0, 0.0),
+        Vec3::new(1.0, 0.0, 0.0),
+        Vec3::new(0.0, 1.0, 0.0),
+        Vec3::new(1.0, 1.0, 0.0),
+    ];
+    let uvs = [[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]];
+    let shape = nif
+        .create_shape("Quad", &vertices, &[[0, 1, 2], [2, 1, 3]], Some(&uvs), None)
+        .unwrap();
+    let mesh = nif
+        .block_of_mut::<BsGeometry>(shape)
+        .unwrap()
+        .mesh_mut(0)
+        .unwrap();
+    assert!(mesh.set_tangent_ws(&[1; 4]));
+    assert!(nif.edit::<NiShape>(shape).unwrap().calc_tangents());
+
+    let mesh = nif.block_of::<BsGeometry>(shape).unwrap().mesh(0).unwrap();
+    for t in mesh.tangents() {
+        assert!(t.distance(Vec3::X) < 1e-5, "{t:?}");
+    }
+    // The bitangent, normal × tangent, is +Y, the v direction.
+    assert_eq!(mesh.tangent_ws(), [3; 4]);
 }

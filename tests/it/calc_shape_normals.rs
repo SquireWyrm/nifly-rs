@@ -1,6 +1,8 @@
 //! Tests for NifFile::calc_shape_normals and BsShaderProperty's flags.
 
-use crate::common::{first, load, reload, shape_index, upstream};
+use crate::common::{
+    first, load, overfill_starfield_mesh, reload, shape_index, starfield_with_mesh, upstream,
+};
 
 use nifly::{
     file::NifFile,
@@ -198,12 +200,17 @@ fn false_without_triangle_data() {
             .is_some_and(|mut e| e.calc_normals(None))
     );
 
-    // Starfield geometry is left alone.
-    let mut nif = upstream("TestNifFile_SF");
-    let shape = nif.shapes().indices().next().unwrap();
+    // Starfield meshes past 65535 vertices are left alone.
+    let (mut nif, shape) = starfield_with_mesh();
+    overfill_starfield_mesh(&mut nif, shape);
+    let before = nif.view_of(shape_ref(&nif, shape)).unwrap().normals();
     assert!(
         !nif.edit::<nifly::geometry::NiShape>(shape)
             .is_some_and(|mut e| e.calc_normals(None))
+    );
+    assert_eq!(
+        nif.view_of(shape_ref(&nif, shape)).unwrap().normals(),
+        before
     );
 
     let mut nif = cube();
@@ -215,6 +222,42 @@ fn false_without_triangle_data() {
             "{i}"
         );
     }
+}
+
+fn shape_ref(nif: &NifFile, index: nifly::file::Index) -> &NiShape {
+    nif.block_of::<NiShape>(index).unwrap()
+}
+
+#[test]
+fn starfield_mesh() {
+    let (mut nif, shape) = starfield_with_mesh();
+    let stored = nif
+        .view_of(shape_ref(&nif, shape))
+        .unwrap()
+        .normals()
+        .unwrap();
+    assert!(
+        nif.edit::<NiShape>(shape)
+            .is_some_and(|mut e| e.calc_normals(None))
+    );
+    let normals = nif
+        .view_of(shape_ref(&nif, shape))
+        .unwrap()
+        .normals()
+        .unwrap();
+    assert_eq!(normals.len(), stored.len());
+    assert!(normals.iter().all(|n| (n.length() - 1.0).abs() < 1e-4));
+    // The stored normals are close to calculated ones: most point the same way.
+    let close = normals
+        .iter()
+        .zip(&stored)
+        .filter(|(n, s)| n.dot(**s) > 0.9)
+        .count();
+    assert!(
+        close * 10 > normals.len() * 9,
+        "{close} of {}",
+        normals.len()
+    );
 }
 
 #[test]

@@ -32,6 +32,31 @@ pub fn upstream(name: &str) -> NifFile {
     open(format!("{UPSTREAM}/{name}.nif"))
 }
 
+/// nifly's Starfield test file with its mesh loaded; returns the file and the shape's index.
+pub fn starfield_with_mesh() -> (NifFile, Index) {
+    let mut nif = upstream("TestNifFile_SF");
+    let shape = nif.shapes().indices().next().unwrap();
+    let mesh = std::fs::read(format!("{UPSTREAM}/TestNifFile_SF.mesh")).unwrap();
+    assert!(
+        nif.edit::<NiShape>(shape)
+            .unwrap()
+            .load_mesh(0, mesh.as_slice())
+            .unwrap()
+    );
+    (nif, shape)
+}
+
+/// Gives the Starfield shape at `shape` more vertices than a 16-bit count holds.
+pub fn overfill_starfield_mesh(nif: &mut NifFile, shape: Index) {
+    let block = nif
+        .block_of_mut::<nifly::geometry::BsGeometry>(shape)
+        .unwrap();
+    let mesh = block.mesh_mut(0).unwrap();
+    let mut vertices = mesh.vertices();
+    vertices.resize(65536, nifly::object3d::Vec3::ZERO);
+    assert!(mesh.replace_vertices(&vertices));
+}
+
 /// Saves with the default options.
 pub fn save(nif: &mut NifFile) -> Vec<u8> {
     nif.to_bytes(None).unwrap()
