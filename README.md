@@ -10,7 +10,7 @@ Fallout 4, Fallout 76 and Starfield.
 
 ```toml
 [dependencies]
-nifly = "0.1"
+nifly = "0.2"
 ```
 
 The API may still change between 0.x versions.
