@@ -224,6 +224,16 @@ impl NiTriStripsData {
             .collect()
     }
 
+    /// The triangles the strips make, without degenerate ones: the same triangles as the
+    /// shape's.
+    pub fn triangles(&self) -> Vec<[u16; 3]> {
+        let mut out = Vec::new();
+        for i in 0..ffi::tri_strips_data_strip_count(&self.0) {
+            strip_triangles(ffi::tri_strips_data_strip(&self.0, i), &mut out);
+        }
+        out
+    }
+
     /// Replaces the strips, updating the triangle count. Returns `false`, changing nothing, if
     /// there are more than 65535 strips, vertices in one or triangles in all, or a vertex is
     /// out of range.

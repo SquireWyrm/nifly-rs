@@ -15,7 +15,7 @@ use nifly::{
     object3d::{BoundingSphere, Vec3},
 };
 
-use crate::common::{first_index, load, reload_in_place};
+use crate::common::{first, first_index, load, reload_in_place};
 
 /// A new file of `version` whose root has a collision object with a new rigid body.
 fn with_body(version: NifVersion) -> (NifFile, Index) {
@@ -290,6 +290,44 @@ fn transform_and_mopp() {
         ),
         (&[1, 2, 3][..], [1.0, 2.0, 3.0, 0.0], 4.0, 1)
     );
+}
+
+#[test]
+fn chunk_positions_and_triangles() {
+    let chunk = MeshChunk {
+        translation: [1.0, 2.0, 3.0, 0.0],
+        vertices: vec![0, 0, 0, 1000, 500, 0, 7],
+        // one strip with a degenerate triangle, then plain triangles and a partial one
+        indices: vec![0, 1, 2, 3, 3, 4, 5, 6, 7, 8],
+        strips: vec![5],
+        ..MeshChunk::default()
+    };
+    assert_eq!(
+        chunk.positions(),
+        [Vec3::new(1.0, 2.0, 3.0), Vec3::new(2.0, 2.5, 3.0)]
+    );
+    assert_eq!(chunk.triangles(), [[0, 1, 2], [1, 3, 2], [4, 5, 6]]);
+
+    let strip_past_the_end = MeshChunk {
+        indices: vec![0, 1, 2, 3],
+        strips: vec![9],
+        ..MeshChunk::default()
+    };
+    assert_eq!(strip_past_the_end.triangles(), [[0, 1, 2], [1, 3, 2]]);
+
+    // Suzanne.nif's chunks only use their own vertices.
+    let nif = load("Suzanne");
+    for chunk in first::<BhkCompressedMeshShapeData>(&nif).chunks() {
+        let count = chunk.positions().len();
+        let triangles = chunk.triangles();
+        assert!(!triangles.is_empty());
+        assert!(
+            triangles
+                .as_flattened()
+                .iter()
+                .all(|&i| usize::from(i) < count)
+        );
+    }
 }
 
 #[test]

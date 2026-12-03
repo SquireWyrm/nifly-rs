@@ -3,7 +3,7 @@
 
 use nifly::{
     file::{Index, NifFile},
-    geometry::{NiGeometry, NiGeometryData, NiTriShapeData, NiTriStripsData},
+    geometry::{NiGeometry, NiGeometryData, NiShape, NiTriShapeData, NiTriStrips, NiTriStripsData},
     object3d::Vec3,
 };
 
@@ -143,6 +143,18 @@ fn match_groups() {
 }
 
 #[test]
+fn strip_triangles_match_the_shape() {
+    let nif = load("Strips_MW");
+    let shape = nif
+        .view::<NiShape>(first_index::<NiTriStrips>(&nif))
+        .unwrap();
+    let strips = shape.geometry_data().unwrap();
+    let triangles = strips.downcast::<NiTriStripsData>().unwrap().triangles();
+    assert!(!triangles.is_empty());
+    assert_eq!(Some(triangles), shape.triangles());
+}
+
+#[test]
 fn strips() {
     let mut nif = load("Strips_MW");
     let index = first_index::<NiTriStripsData>(&nif);
@@ -154,6 +166,7 @@ fn strips() {
     let block = saved.block_of::<NiTriStripsData>(index).unwrap();
     assert_eq!(block.strips(), [vec![0, 1, 2, 3], vec![1, 2]]);
     assert_eq!(block.triangle_count(), 2);
+    assert_eq!(block.triangles(), [[0, 1, 2], [1, 3, 2]]);
 }
 
 #[test]
