@@ -111,7 +111,7 @@ use crate::{
     handle::{Edit, View},
     iter::{BlockIter, RefIndices},
     nodes::{BsMasterParticleSystem, NiNode},
-    object3d::{BoundingSphere, Transform, Vec3},
+    object3d::{BoundingSphere, Quat, Transform, Vec3},
     objects::{IsA, NiAvObject, NiObject, NiType, Sealed},
     shaders::{BsShaderProperty, NiAlphaProperty},
     skin::NiBoneContainer,

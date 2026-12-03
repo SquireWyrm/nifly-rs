@@ -8,7 +8,7 @@ use nifly::{
     },
     extra_data::{ExtraTextKeys, NiTextKeyExtraData, TextKey},
     file::{NifFile, NifVersion},
-    object3d::Vec3,
+    object3d::{Quat, Vec3},
     objects::NiAvObject,
 };
 
@@ -138,11 +138,11 @@ fn keyframe_rotations() {
         Interpolation::Tbc,
         keys(
             [
-                [0.0, 0.0, 0.0, 1.0],
-                [0.0, 0.0, 1.0, 0.0],
-                [1.0, 0.0, 0.0, 0.0],
+                Quat::IDENTITY,
+                Quat::new(0.0, 0.0, 1.0, 0.0),
+                Quat::new(1.0, 0.0, 0.0, 0.0),
             ],
-            [0.0; 4],
+            Quat::new(0.0, 0.0, 0.0, 0.0),
         ),
     );
     let xyz = [
@@ -176,7 +176,7 @@ fn keyframe_rotations() {
         let Rotations::Quaternion(read) = data.rotations() else {
             panic!("quaternions")
         };
-        let only_tbc = |g: &KeyGroup<[f32; 4]>| {
+        let only_tbc = |g: &KeyGroup<Quat>| {
             g.keys
                 .iter()
                 .map(|k| (k.time, k.value, k.tbc))
@@ -212,7 +212,7 @@ fn rotations_need_interpolations() {
     ])));
     assert!(!data.set_rotations(&Rotations::Quaternion(KeyGroup {
         interpolation: None,
-        keys: vec![Key::new(0.0, [0.0; 4])]
+        keys: vec![Key::new(0.0, Quat::new(0.0, 0.0, 0.0, 0.0))]
     })));
     assert_eq!(data.rotations(), Rotations::Quaternion(KeyGroup::default()));
 }

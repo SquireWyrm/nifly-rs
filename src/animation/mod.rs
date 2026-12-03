@@ -130,7 +130,7 @@ use crate::{
     handle::{Edit, View},
     iter::{BlockIter, RefIndices},
     nodes::NiNode,
-    object3d::Vec3,
+    object3d::{Quat, Vec3},
     objects::{IsA, NiObject, NiObjectNet, NiType, Sealed},
     shaders::{
         BitField, BsShaderProperty, MapSlot, NiSourceTexture, TextureMap, get_bits, set_bits,

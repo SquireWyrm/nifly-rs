@@ -20,7 +20,7 @@ use nifly::{
         NiVectorExtraData, NiVertWeightsExtraData, SkinAttach,
     },
     file::{NifFile, NifVersion},
-    object3d::Vec3,
+    object3d::{Quat, Vec3},
 };
 
 #[test]
@@ -168,14 +168,14 @@ fn connect_points_round_trip() {
         ConnectPoint {
             parent: "WeaponMagazine".into(),
             name: "P-Mag".into(),
-            rotation: [0.5, 0.5, -0.5, 0.5],
+            rotation: Quat::new(0.5, -0.5, 0.5, 0.5),
             translation: Vec3::new(1.0, -2.0, 3.0),
             scale: 1.0,
         },
         ConnectPoint {
             parent: "".into(),
             name: "P-Scope".into(),
-            rotation: [1.0, 0.0, 0.0, 0.0],
+            rotation: Quat::IDENTITY,
             translation: Vec3::ZERO,
             scale: 0.5,
         },

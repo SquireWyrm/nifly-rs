@@ -7,7 +7,7 @@ use nifly::{
         VelocityMotor,
     },
     file::{NifFile, NifVersion},
-    object3d::Vec3,
+    object3d::{Quat, Vec3},
 };
 
 use crate::common::reload_in_place;
@@ -23,7 +23,7 @@ fn pose_array() {
                 ..Default::default()
             },
             BoneTransform {
-                rotation: [0.0, 0.0, 1.0, 0.0],
+                rotation: Quat::new(0.0, 0.0, 1.0, 0.0),
                 scale: Vec3::new(2.0, 2.0, 2.0),
                 ..Default::default()
             },

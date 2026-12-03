@@ -66,13 +66,13 @@ impl BhkBreakableConstraint {
 /// Its entities are on [`View::entities`] and the bodies along it on
 /// [`View::chained_entities`].
 impl BhkBallSocketConstraintChain {
-    /// The pivots, `[x, y, z, w]` in Havok units.
-    pub fn pivots(&self) -> Vec<[f32; 4]> {
-        ffi::chain_pivots(&self.0).as_chunks::<4>().0.to_vec()
+    /// The pivots, in Havok units.
+    pub fn pivots(&self) -> Vec<Vec4> {
+        vec4s(ffi::chain_pivots(&self.0))
     }
 
-    pub fn set_pivots(&mut self, pivots: &[[f32; 4]]) {
-        ffi::set_chain_pivots(self.ffi_mut(), pivots.as_flattened());
+    pub fn set_pivots(&mut self, pivots: &[Vec4]) {
+        ffi::set_chain_pivots(self.ffi_mut(), &flat_vec4s(pivots));
     }
 
     fields! {

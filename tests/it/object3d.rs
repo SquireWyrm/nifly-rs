@@ -1,9 +1,9 @@
-//! Tests for Vec3, Matrix3, Transform and the bounding volumes.
+//! Tests for Vec3, Vec4, Quat, Matrix3, Transform and the bounding volumes.
 
 use nifly::{
     file::NifFile,
     nodes::NiNode,
-    object3d::{BoundingSphere, BoundingVolume, Matrix3, Transform, Vec3, vec3},
+    object3d::{BoundingSphere, BoundingVolume, Matrix3, Quat, Transform, Vec3, Vec4, vec3},
 };
 
 use crate::common::{assert_close, open};
@@ -61,6 +61,22 @@ fn vec3_conversions_and_defaults() {
     assert_eq!(<[f32; 3]>::from(vec3(1.0, 2.0, 3.0)), [1.0, 2.0, 3.0]);
     assert_eq!(Vec3::default(), Vec3::ZERO);
     assert_eq!(Vec3::ONE, vec3(1.0, 1.0, 1.0));
+}
+
+#[test]
+fn vec4_and_quat_conversions_and_defaults() {
+    let v = Vec4::new(1.0, 2.0, 3.0, 4.0);
+    assert_eq!(v.xyz(), vec3(1.0, 2.0, 3.0));
+    assert_eq!(Vec4::from([1.0, 2.0, 3.0, 4.0]), v);
+    assert_eq!(<[f32; 4]>::from(v), [1.0, 2.0, 3.0, 4.0]);
+    assert_eq!(Vec4::default(), Vec4::ZERO);
+
+    // Arrays are [x, y, z, w], w being the scalar part.
+    let q = Quat::new(0.0, 0.0, 0.6, 0.8);
+    assert_eq!(Quat::from([0.0, 0.0, 0.6, 0.8]), q);
+    assert_eq!(<[f32; 4]>::from(q), [0.0, 0.0, 0.6, 0.8]);
+    assert_eq!(Quat::default(), Quat::IDENTITY);
+    assert_eq!(Quat::IDENTITY.w, 1.0);
 }
 
 #[test]
@@ -191,6 +207,30 @@ fn mint_conversions() {
     // Column 0 of ROT_Z is (0, 1, 0).
     assert_eq!((cols.x.x, cols.x.y, cols.x.z), (0.0, 1.0, 0.0));
     assert_eq!(Matrix3::from(cols), ROT_Z);
+
+    let v = Vec4::new(1.0, 2.0, 3.0, 4.0);
+    let mv: mint::Vector4<f32> = v.into();
+    assert_eq!((mv.x, mv.w), (1.0, 4.0));
+    assert_eq!(Vec4::from(mv), v);
+    let q = Quat::new(0.0, 0.0, 0.6, 0.8);
+    let mq: mint::Quaternion<f32> = q.into();
+    assert_eq!((mq.v.z, mq.s), (0.6, 0.8));
+    assert_eq!(Quat::from(mq), q);
+
+    // The affine matrix applies the transform to points (w = 1).
+    let t = Transform::new(vec3(1.0, 0.0, 0.0), ROT_Z, 2.0);
+    let m: mint::ColumnMatrix4<f32> = t.into();
+    let [x, y, z, w] = [m.x, m.y, m.z, m.w];
+    let apply = |p: Vec3| {
+        vec3(
+            x.x * p.x + y.x * p.y + z.x * p.z + w.x,
+            x.y * p.x + y.y * p.y + z.y * p.z + w.y,
+            x.z * p.x + y.z * p.y + z.z * p.z + w.z,
+        )
+    };
+    let p = vec3(0.25, -1.5, 2.0);
+    assert_close!(apply(p), t.apply(p), EPS);
+    assert_eq!((x.w, y.w, z.w, w.w), (0.0, 0.0, 0.0, 1.0));
 }
 
 #[test]

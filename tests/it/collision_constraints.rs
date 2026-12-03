@@ -11,7 +11,7 @@ use nifly::{
         RagdollDescriptor, SpringDamperMotor, StiffSpringDescriptor, VelocityMotor,
     },
     file::{Index, NifFile, NifVersion},
-    object3d::Transform,
+    object3d::{Transform, Vec4},
 };
 
 use crate::common::reload_in_place;
@@ -45,8 +45,8 @@ fn entities(nif: &NifFile, constraint: Index) -> [Option<Index>; 2] {
         .map(|e| e.map(|e| e.index()))
 }
 
-fn v(x: f32) -> [f32; 4] {
-    [x, x + 1.0, x + 2.0, 0.0]
+fn v(x: f32) -> Vec4 {
+    Vec4::new(x, x + 1.0, x + 2.0, 0.0)
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn oblivion_descriptors() {
 
     let saved = reload_in_place(&mut nif);
     let expected = LimitedHingeDescriptor {
-        axle_in_b1: [0.0; 4],
+        axle_in_b1: Vec4::ZERO,
         motor: Motor::None,
         ..limited
     };
@@ -273,7 +273,7 @@ fn oblivion_descriptors() {
         expected
     );
     let expected = HingeDescriptor {
-        axle_a: [0.0; 4],
+        axle_a: Vec4::ZERO,
         ..hinge
     };
     assert_eq!(

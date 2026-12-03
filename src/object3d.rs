@@ -1,6 +1,7 @@
-//! Vectors, rotation matrices and transforms.
+//! Vectors, quaternions, rotation matrices and transforms.
 //!
-//! With the `mint` feature, [`Vec3`] and [`Matrix3`] convert to and from the `mint` types.
+//! With the `mint` feature, [`Vec3`], [`Vec4`], [`Quat`] and [`Matrix3`] convert to and from
+//! the `mint` types, and [`Transform`] converts to `mint::ColumnMatrix4`.
 
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 
@@ -161,6 +162,77 @@ impl MulAssign<f32> for Vec3 {
 impl DivAssign<f32> for Vec3 {
     fn div_assign(&mut self, f: f32) {
         *self = *self / f;
+    }
+}
+
+/// A Havok position, direction or scale. `w` is padding, or extra data where a field says so.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Vec4 {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub w: f32,
+}
+
+impl Vec4 {
+    pub const ZERO: Self = Self::new(0.0, 0.0, 0.0, 0.0);
+
+    pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
+        Self { x, y, z, w }
+    }
+
+    /// The vector without `w`.
+    pub const fn xyz(self) -> Vec3 {
+        Vec3::new(self.x, self.y, self.z)
+    }
+}
+
+impl From<[f32; 4]> for Vec4 {
+    fn from([x, y, z, w]: [f32; 4]) -> Self {
+        Self::new(x, y, z, w)
+    }
+}
+
+impl From<Vec4> for [f32; 4] {
+    fn from(v: Vec4) -> Self {
+        [v.x, v.y, v.z, v.w]
+    }
+}
+
+/// A rotation as a quaternion, `w` being the scalar part. Not normalized: values are as stored.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Quat {
+    pub x: f32,
+    pub y: f32,
+    pub z: f32,
+    pub w: f32,
+}
+
+impl Default for Quat {
+    fn default() -> Self {
+        Self::IDENTITY
+    }
+}
+
+impl Quat {
+    pub const IDENTITY: Self = Self::new(0.0, 0.0, 0.0, 1.0);
+
+    pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
+        Self { x, y, z, w }
+    }
+}
+
+/// From `[x, y, z, w]`.
+impl From<[f32; 4]> for Quat {
+    fn from([x, y, z, w]: [f32; 4]) -> Self {
+        Self::new(x, y, z, w)
+    }
+}
+
+/// To `[x, y, z, w]`.
+impl From<Quat> for [f32; 4] {
+    fn from(q: Quat) -> Self {
+        [q.x, q.y, q.z, q.w]
     }
 }
 
@@ -634,7 +706,68 @@ impl BoundingVolume {
 
 #[cfg(feature = "mint")]
 mod mint_impls {
-    use super::{Matrix3, Vec3};
+    use super::{Matrix3, Quat, Transform, Vec3, Vec4};
+
+    impl From<mint::Vector4<f32>> for Vec4 {
+        fn from(v: mint::Vector4<f32>) -> Self {
+            Self::new(v.x, v.y, v.z, v.w)
+        }
+    }
+
+    impl From<Vec4> for mint::Vector4<f32> {
+        fn from(v: Vec4) -> Self {
+            Self {
+                x: v.x,
+                y: v.y,
+                z: v.z,
+                w: v.w,
+            }
+        }
+    }
+
+    impl From<mint::Quaternion<f32>> for Quat {
+        fn from(q: mint::Quaternion<f32>) -> Self {
+            Self::new(q.v.x, q.v.y, q.v.z, q.s)
+        }
+    }
+
+    impl From<Quat> for mint::Quaternion<f32> {
+        fn from(q: Quat) -> Self {
+            Self {
+                v: mint::Vector3 {
+                    x: q.x,
+                    y: q.y,
+                    z: q.z,
+                },
+                s: q.w,
+            }
+        }
+    }
+
+    /// The affine matrix: scale, then rotation, then translation.
+    impl From<Transform> for mint::ColumnMatrix4<f32> {
+        fn from(t: Transform) -> Self {
+            let column = |c: usize| {
+                let [x, y, z] = t
+                    .rotation
+                    .rows
+                    .map(|row| <[f32; 3]>::from(row)[c] * t.scale);
+                mint::Vector4 { x, y, z, w: 0.0 }
+            };
+            let v = t.translation;
+            Self {
+                x: column(0),
+                y: column(1),
+                z: column(2),
+                w: mint::Vector4 {
+                    x: v.x,
+                    y: v.y,
+                    z: v.z,
+                    w: 1.0,
+                },
+            }
+        }
+    }
 
     impl From<mint::Vector3<f32>> for Vec3 {
         fn from(v: mint::Vector3<f32>) -> Self {

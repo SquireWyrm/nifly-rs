@@ -73,18 +73,24 @@ impl NiRotatingParticlesData {
         has_rotations_2, set_has_rotations_2: bool = rotating_particles_data_has_rotations_2, set_rotating_particles_data_has_rotations_2, same, same;
     }
 
-    /// The particles' rotations as quaternions, `[x, y, z, w]`.
-    pub fn rotations_2(&self) -> Vec<[f32; 4]> {
+    /// The particles' rotations.
+    pub fn rotations_2(&self) -> Vec<Quat> {
         ffi::rotating_particles_data_rotations_2(&self.0)
             .as_chunks::<4>()
             .0
-            .to_vec()
+            .iter()
+            .map(|&q| q.into())
+            .collect()
     }
 
     /// Replaces [`rotations_2`](Self::rotations_2). Returns `false`, changing nothing, unless
     /// there are none or one per vertex.
-    pub fn set_rotations_2(&mut self, rotations: &[[f32; 4]]) -> bool {
-        ffi::set_rotating_particles_data_rotations_2(self.ffi_mut(), rotations.as_flattened())
+    pub fn set_rotations_2(&mut self, rotations: &[Quat]) -> bool {
+        let flat: Vec<f32> = rotations
+            .iter()
+            .flat_map(|&q| <[f32; 4]>::from(q))
+            .collect();
+        ffi::set_rotating_particles_data_rotations_2(self.ffi_mut(), &flat)
     }
 }
 
@@ -119,18 +125,24 @@ impl NiParticlesData {
         ffi::set_particles_data_sizes(self.ffi_mut(), sizes)
     }
 
-    /// The particles' rotations as quaternions, `[x, y, z, w]`.
-    pub fn rotations(&self) -> Vec<[f32; 4]> {
+    /// The particles' rotations.
+    pub fn rotations(&self) -> Vec<Quat> {
         ffi::particles_data_rotations(&self.0)
             .as_chunks::<4>()
             .0
-            .to_vec()
+            .iter()
+            .map(|&q| q.into())
+            .collect()
     }
 
     /// Replaces [`rotations`](Self::rotations). Returns `false`, changing nothing, unless there
     /// are none or one per vertex.
-    pub fn set_rotations(&mut self, rotations: &[[f32; 4]]) -> bool {
-        ffi::set_particles_data_rotations(self.ffi_mut(), rotations.as_flattened())
+    pub fn set_rotations(&mut self, rotations: &[Quat]) -> bool {
+        let flat: Vec<f32> = rotations
+            .iter()
+            .flat_map(|&q| <[f32; 4]>::from(q))
+            .collect();
+        ffi::set_particles_data_rotations(self.ffi_mut(), &flat)
     }
 
     /// The particles' rotation angles, in radians.

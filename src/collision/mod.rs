@@ -89,7 +89,7 @@ use crate::{
     geometry::{NiTriStripsData, strip_triangles},
     handle::{Edit, View},
     iter::{BlockIter, RefIndices},
-    object3d::{BoundingSphere, BoundingVolume, Vec3},
+    object3d::{BoundingSphere, BoundingVolume, Quat, Vec3, Vec4},
     objects::{IsA, NiAvObject, NiObject, NiType},
 };
 use nifly_sys::nif_file_refs::ffi::RefList;
@@ -219,17 +219,18 @@ ni_types! { ffi;
     BhkRagdollTemplateData(bhkRagdollTemplateData): NiObject => upcast_bhk_ragdoll_template_data, downcast_bhk_ragdoll_template_data;
 }
 
-/// Getter and setter pairs over the bridge's field shims.
+/// Getter and setter pairs over the bridge's field shims, converting with `From` (the bridge
+/// passes [`Vec4`] and [`Quat`] as `[f32; 4]`).
 macro_rules! fields {
     ($($(#[$doc:meta])* $get:ident, $set:ident: $ty:ty = $ffi_get:ident, $ffi_set:ident;)*) => {$(
         $(#[$doc])*
         pub fn $get(&self) -> $ty {
-            ffi::$ffi_get(&self.0)
+            ffi::$ffi_get(&self.0).into()
         }
 
         #[doc = concat!("Sets [`", stringify!($get), "`](Self::", stringify!($get), ").")]
         pub fn $set(&mut self, value: $ty) {
-            ffi::$ffi_set(self.ffi_mut(), value);
+            ffi::$ffi_set(self.ffi_mut(), value.into());
         }
     )*};
 }
@@ -247,6 +248,16 @@ macro_rules! converted_fields {
             ffi::$ffi_set(self.ffi_mut(), ($from)(value));
         }
     )*};
+}
+
+/// Groups the bridge's flat values into [`Vec4`]s.
+fn vec4s(flat: &[f32]) -> Vec<Vec4> {
+    flat.as_chunks::<4>().0.iter().map(|&v| v.into()).collect()
+}
+
+/// Flattens [`Vec4`]s for the bridge.
+fn flat_vec4s(vectors: &[Vec4]) -> Vec<f32> {
+    vectors.iter().flat_map(|&v| <[f32; 4]>::from(v)).collect()
 }
 
 fn rows<const R: usize, const N: usize>(values: [f32; N]) -> [[f32; 4]; R] {

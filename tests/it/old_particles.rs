@@ -4,7 +4,7 @@ use nifly::{
     effects::Plane,
     file::{NifFile, NifVersion},
     geometry::{NiAutoNormalParticles, NiParticleMeshes, NiParticles, NiRotatingParticles},
-    object3d::{Transform, Vec3},
+    object3d::{Quat, Transform, Vec3},
     particles::*,
 };
 
@@ -499,7 +499,7 @@ fn rotating_particles_data() {
         .index();
     let d = nif.block_of_mut::<NiRotatingParticlesData>(data).unwrap();
     d.set_vertex_count(2);
-    let q = [0.0, 0.0, 0.0, 1.0];
+    let q = Quat::IDENTITY;
     assert!(!d.set_rotations_2(&[q]), "one per vertex");
     assert!(d.set_rotations_2(&[q; 2]));
     d.set_has_rotations_2(true);

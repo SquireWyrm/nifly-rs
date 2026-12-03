@@ -6,8 +6,7 @@ use super::*;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BoneTransform {
     pub translation: Vec3,
-    /// A quaternion, `[x, y, z, w]`.
-    pub rotation: [f32; 4],
+    pub rotation: Quat,
     pub scale: Vec3,
 }
 
@@ -15,7 +14,7 @@ impl Default for BoneTransform {
     fn default() -> Self {
         Self {
             translation: Vec3::ZERO,
-            rotation: [0.0, 0.0, 0.0, 1.0],
+            rotation: Quat::IDENTITY,
             scale: Vec3::new(1.0, 1.0, 1.0),
         }
     }
@@ -40,7 +39,7 @@ impl BhkPoseArray {
                     .into_iter()
                     .map(|t| BoneTransform {
                         translation: Vec3::from_ffi(t.translation),
-                        rotation: t.rotation,
+                        rotation: t.rotation.into(),
                         scale: Vec3::from_ffi(t.scale),
                     })
                     .collect()
@@ -55,7 +54,7 @@ impl BhkPoseArray {
             .flat_map(|p| p.as_ref())
             .map(|t| ffi::BoneTransformFfi {
                 translation: t.translation.to_ffi(),
-                rotation: t.rotation,
+                rotation: t.rotation.into(),
                 scale: t.scale.to_ffi(),
             })
             .collect();

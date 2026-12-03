@@ -12,7 +12,7 @@ use nifly::{
     effects::Plane,
     file::{Index, NifFile, NifVersion},
     geometry::NiTriStripsData,
-    object3d::{BoundingSphere, Vec3},
+    object3d::{BoundingSphere, Quat, Vec3, Vec4},
 };
 
 use crate::common::{first, first_index, load, reload_in_place};
@@ -61,8 +61,8 @@ fn convex_shapes() {
     c.set_radius_1(0.25);
     c.set_radius_2(0.5);
     let c = nif.block_of_mut::<BhkCylinderShape>(cylinder).unwrap();
-    c.set_vertex_a([0.0, 0.0, -2.0, 0.0]);
-    c.set_vertex_b([0.0, 0.0, 2.0, 0.0]);
+    c.set_vertex_a(Vec4::new(0.0, 0.0, -2.0, 0.0));
+    c.set_vertex_b(Vec4::new(0.0, 0.0, 2.0, 0.0));
     c.set_cylinder_radius(0.75);
     let spheres = [
         BoundingSphere::new(Vec3::new(1.0, 0.0, 0.0), 0.5),
@@ -76,11 +76,11 @@ fn convex_shapes() {
         capacity_and_raw_flags: 3,
     });
     let vertices = [
-        [0.0, 0.0, 0.0, 0.0],
-        [1.0, 0.0, 0.0, 0.0],
-        [0.0, 1.0, 0.0, 0.0],
+        Vec4::ZERO,
+        Vec4::new(1.0, 0.0, 0.0, 0.0),
+        Vec4::new(0.0, 1.0, 0.0, 0.0),
     ];
-    let normals = [[0.0, 0.0, 1.0, -0.5]];
+    let normals = [Vec4::new(0.0, 0.0, 1.0, -0.5)];
     let h = nif.block_of_mut::<BhkConvexVerticesShape>(hull).unwrap();
     h.set_vertices(&vertices);
     h.set_normals(&normals);
@@ -115,7 +115,7 @@ fn convex_shapes() {
     assert_eq!((c.radius_1(), c.radius_2()), (0.25, 0.5));
     let c = saved.block_of::<BhkCylinderShape>(cylinder).unwrap();
     assert_eq!(
-        (c.vertex_a()[2], c.vertex_b()[2], c.cylinder_radius()),
+        (c.vertex_a().z, c.vertex_b().z, c.cylinder_radius()),
         (-2.0, 2.0, 0.75)
     );
     let m = saved.block_of::<BhkMultiSphereShape>(multi).unwrap();
@@ -145,8 +145,8 @@ fn plane_shape() {
     let p = nif.block_of_mut::<BhkPlaneShape>(plane).unwrap();
     p.set_plane(value);
     p.set_unknown_vector(Vec3::new(1.0, 2.0, 3.0));
-    p.set_half_extents([5.0, 5.0, 0.0, 0.0]);
-    p.set_center([1.0, 0.0, 0.0, 0.0]);
+    p.set_half_extents(Vec4::new(5.0, 5.0, 0.0, 0.0));
+    p.set_center(Vec4::new(1.0, 0.0, 0.0, 0.0));
     p.set_material(7);
 
     let saved = reload_in_place(&mut nif);
@@ -157,7 +157,11 @@ fn plane_shape() {
     );
     assert_eq!(
         (p.half_extents(), p.center(), p.material()),
-        ([5.0, 5.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], 7)
+        (
+            Vec4::new(5.0, 5.0, 0.0, 0.0),
+            Vec4::new(1.0, 0.0, 0.0, 0.0),
+            7
+        )
     );
 }
 
@@ -271,7 +275,7 @@ fn transform_and_mopp() {
     t.set_radius(0.01);
     let m = nif.block_of_mut::<BhkMoppBvTreeShape>(mopp).unwrap();
     m.set_mopp_code(&[1, 2, 3]);
-    m.set_mopp_offset([1.0, 2.0, 3.0, 0.0]);
+    m.set_mopp_offset(Vec4::new(1.0, 2.0, 3.0, 0.0));
     m.set_mopp_scale(4.0);
     m.set_build_type(1);
 
@@ -288,14 +292,14 @@ fn transform_and_mopp() {
             m.mopp_scale(),
             m.build_type()
         ),
-        (&[1, 2, 3][..], [1.0, 2.0, 3.0, 0.0], 4.0, 1)
+        (&[1, 2, 3][..], Vec4::new(1.0, 2.0, 3.0, 0.0), 4.0, 1)
     );
 }
 
 #[test]
 fn chunk_positions_and_triangles() {
     let chunk = MeshChunk {
-        translation: [1.0, 2.0, 3.0, 0.0],
+        translation: Vec4::new(1.0, 2.0, 3.0, 0.0),
         vertices: vec![0, 0, 0, 1000, 500, 0, 7],
         // one strip with a degenerate triangle, then plain triangles and a partial one
         indices: vec![0, 1, 2, 3, 3, 4, 5, 6, 7, 8],
@@ -353,11 +357,11 @@ fn compressed_mesh() {
     let s = &mut *edit;
     s.set_radius(0.02);
     s.set_radius_copy(0.03);
-    s.set_scale([2.0, 2.0, 2.0, 0.0]);
+    s.set_scale(Vec4::new(2.0, 2.0, 2.0, 0.0));
     s.set_user_data(9);
 
     let chunk = MeshChunk {
-        translation: [1.0, 2.0, 3.0, 0.0],
+        translation: Vec4::new(1.0, 2.0, 3.0, 0.0),
         material_index: 0,
         reference: 0xFFFF,
         transform_index: 0,
@@ -375,10 +379,14 @@ fn compressed_mesh() {
         .block_of_mut::<BhkCompressedMeshShapeData>(data)
         .unwrap();
     assert!(d.set_big_triangles(&[]));
-    assert!(d.set_big_vertices(&[[0.0; 4], [1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0]]));
+    assert!(d.set_big_vertices(&[
+        Vec4::ZERO,
+        Vec4::new(1.0, 0.0, 0.0, 0.0),
+        Vec4::new(0.0, 1.0, 0.0, 0.0)
+    ]));
     assert!(d.set_big_triangles(&[big]));
     assert!(
-        !d.set_big_vertices(&[[0.0; 4]]),
+        !d.set_big_vertices(&[Vec4::ZERO]),
         "the big triangle uses vertex 2"
     );
     assert!(!d.set_big_triangles(&[BigTriangle {
@@ -391,12 +399,12 @@ fn compressed_mesh() {
         filter: HavokFilter::default(),
     }]);
     d.set_chunk_transforms(&[ChunkTransform {
-        translation: [0.0; 4],
-        rotation: [0.0, 0.0, 0.0, 1.0],
+        translation: Vec4::ZERO,
+        rotation: Quat::IDENTITY,
     }]);
     d.set_materials_8(&[8]);
     d.set_error(0.001);
-    d.set_aabb_min([-1.0; 4]);
+    d.set_aabb_min(Vec4::new(-1.0, -1.0, -1.0, -1.0));
     d.set_bits_per_index(17);
 
     let saved = reload_in_place(&mut nif);
@@ -404,16 +412,16 @@ fn compressed_mesh() {
     assert_eq!(s.mesh_target().unwrap().index(), root);
     assert_eq!(
         (s.radius(), s.radius_copy(), s.scale(), s.user_data()),
-        (0.02, 0.03, [2.0, 2.0, 2.0, 0.0], 9)
+        (0.02, 0.03, Vec4::new(2.0, 2.0, 2.0, 0.0), 9)
     );
     let d = s.compressed_data().unwrap();
     assert_eq!((d.chunks(), d.big_triangles()), (vec![chunk], vec![big]));
     assert_eq!(d.big_vertices().len(), 3);
     assert_eq!(d.chunk_materials()[0].material, 0x1234);
-    assert_eq!(d.chunk_transforms()[0].rotation, [0.0, 0.0, 0.0, 1.0]);
+    assert_eq!(d.chunk_transforms()[0].rotation, Quat::IDENTITY);
     assert_eq!(
         (d.materials_8(), d.error(), d.aabb_min(), d.bits_per_index()),
-        (&[8][..], 0.001, [-1.0; 4], 17)
+        (&[8][..], 0.001, Vec4::new(-1.0, -1.0, -1.0, -1.0), 17)
     );
 }
 
@@ -451,7 +459,7 @@ fn packed_mesh_by_version() {
         let s = &mut *edit;
         assert!(s.set_sub_parts(&[part]));
         s.set_radius(0.1);
-        s.set_scale_copy([1.0; 4]);
+        s.set_scale_copy(Vec4::new(1.0, 1.0, 1.0, 1.0));
         let d = nif.block_of_mut::<HkPackedNiTriStripsData>(data).unwrap();
         assert!(!d.set_triangles(&[triangle]), "no vertices yet");
         assert!(d.set_vertices(&vertices));
@@ -464,7 +472,10 @@ fn packed_mesh_by_version() {
 
         let saved = reload_in_place(&mut nif);
         let s = saved.view::<BhkPackedNiTriStripsShape>(shape).unwrap();
-        assert_eq!((s.radius(), s.scale_copy()), (0.1, [1.0; 4]));
+        assert_eq!(
+            (s.radius(), s.scale_copy()),
+            (0.1, Vec4::new(1.0, 1.0, 1.0, 1.0))
+        );
         let d = s.packed_data().unwrap();
         assert_eq!(d.vertices(), vertices);
         let oblivion = version == NifVersion::OBLIVION;
@@ -517,12 +528,12 @@ fn strips_shape() {
     let s = &mut *edit;
     s.set_material(4);
     s.set_grow_by(2);
-    s.set_scale([2.0; 4]);
+    s.set_scale(Vec4::new(2.0, 2.0, 2.0, 2.0));
 
     let view = nif.view::<BhkNiTriStripsShape>(shape).unwrap();
     assert_eq!(view.strips_data().indices().collect::<Vec<_>>(), data[..1]);
     assert_eq!(
         (view.material(), view.grow_by(), view.scale()),
-        (4, 2, [2.0; 4])
+        (4, 2, Vec4::new(2.0, 2.0, 2.0, 2.0))
     );
 }

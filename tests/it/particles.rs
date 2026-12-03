@@ -8,7 +8,7 @@ use nifly::{
     file::{NifFile, NifVersion},
     geometry::NiGeometryData,
     nodes::{BsMasterParticleSystem, NiNode},
-    object3d::{BoundingSphere, Transform, Vec3},
+    object3d::{BoundingSphere, Quat, Transform, Vec3},
     particles::*,
     shaders::BsSkyShaderProperty,
 };
@@ -386,7 +386,7 @@ fn particle_data() {
     d.set_has_radii(true);
     assert!(d.set_sizes(&[0.5; 3]));
     d.set_has_sizes(true);
-    let q = [0.0, 0.0, 0.0, 1.0];
+    let q = Quat::IDENTITY;
     assert!(!d.set_rotations(&[q]) && d.set_rotations(&[q; 3]));
     d.set_has_rotations(true);
     assert!(d.set_rotation_angles(&[0.1, 0.2, 0.3]));

@@ -161,28 +161,30 @@ impl Motor {
 }
 
 /// Builds a `DescriptorFfi` from vectors, floats and a motor.
-fn descriptor_ffi(vectors: &[[f32; 4]], floats: &[f32], motor: Motor) -> ffi::DescriptorFfi {
+fn descriptor_ffi(vectors: &[Vec4], floats: &[f32], motor: Motor) -> ffi::DescriptorFfi {
     let mut d = ffi::DescriptorFfi {
         constraint_type: 0,
         vectors: [0.0; 32],
         floats: [0.0; 6],
         motor: motor.to_ffi(),
     };
-    d.vectors[..vectors.len() * 4].copy_from_slice(vectors.as_flattened());
+    d.vectors[..vectors.len() * 4].copy_from_slice(&flat_vec4s(vectors));
     d.floats[..floats.len()].copy_from_slice(floats);
     d
 }
 
-fn vector(d: &ffi::DescriptorFfi, i: usize) -> [f32; 4] {
-    d.vectors[i * 4..i * 4 + 4].try_into().unwrap()
+fn vector(d: &ffi::DescriptorFfi, i: usize) -> Vec4 {
+    <[f32; 4]>::try_from(&d.vectors[i * 4..i * 4 + 4])
+        .unwrap()
+        .into()
 }
 
 /// A [`BhkBallAndSocketConstraint`]'s settings: a point on each entity, held together.
-/// Vectors are `[x, y, z, w]` in each entity's space, in Havok units.
+/// Vectors are in each entity's space, in Havok units.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct BallAndSocketDescriptor {
-    pub translation_a: [f32; 4],
-    pub translation_b: [f32; 4],
+    pub translation_a: Vec4,
+    pub translation_b: Vec4,
 }
 
 impl BallAndSocketDescriptor {
@@ -199,11 +201,11 @@ impl BallAndSocketDescriptor {
 }
 
 /// A [`BhkStiffSpringConstraint`]'s settings: a point on each entity, kept `length` apart.
-/// Vectors are `[x, y, z, w]` in each entity's space, in Havok units.
+/// Vectors are in each entity's space, in Havok units.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StiffSpringDescriptor {
-    pub pivot_a: [f32; 4],
-    pub pivot_b: [f32; 4],
+    pub pivot_a: Vec4,
+    pub pivot_b: Vec4,
     pub length: f32,
 }
 
@@ -221,21 +223,21 @@ impl StiffSpringDescriptor {
     }
 }
 
-/// A [`BhkHingeConstraint`]'s settings. Vectors are `[x, y, z, w]` in each entity's space, in
+/// A [`BhkHingeConstraint`]'s settings. Vectors are in each entity's space, in
 /// Havok units.
 ///
 /// Oblivion files save only `pivot_a`, `axle_in_a1`, `axle_in_a2`, `pivot_b` and `axle_b`.
 /// Files between 20.0.0.5 and 20.2.0.7 save none.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct HingeDescriptor {
-    pub axle_a: [f32; 4],
-    pub axle_in_a1: [f32; 4],
-    pub axle_in_a2: [f32; 4],
-    pub pivot_a: [f32; 4],
-    pub axle_b: [f32; 4],
-    pub axle_in_b1: [f32; 4],
-    pub axle_in_b2: [f32; 4],
-    pub pivot_b: [f32; 4],
+    pub axle_a: Vec4,
+    pub axle_in_a1: Vec4,
+    pub axle_in_a2: Vec4,
+    pub pivot_a: Vec4,
+    pub axle_b: Vec4,
+    pub axle_in_b1: Vec4,
+    pub axle_in_b2: Vec4,
+    pub pivot_b: Vec4,
 }
 
 impl HingeDescriptor {
@@ -268,19 +270,19 @@ impl HingeDescriptor {
 }
 
 /// A [`BhkLimitedHingeConstraint`]'s settings: a [hinge](HingeDescriptor) with angle limits, in
-/// radians. Vectors are `[x, y, z, w]` in each entity's space, in Havok units.
+/// radians. Vectors are in each entity's space, in Havok units.
 ///
 /// Oblivion files don't save `axle_in_b1` or the motor.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct LimitedHingeDescriptor {
-    pub axle_a: [f32; 4],
-    pub axle_in_a1: [f32; 4],
-    pub axle_in_a2: [f32; 4],
-    pub pivot_a: [f32; 4],
-    pub axle_b: [f32; 4],
-    pub axle_in_b1: [f32; 4],
-    pub axle_in_b2: [f32; 4],
-    pub pivot_b: [f32; 4],
+    pub axle_a: Vec4,
+    pub axle_in_a1: Vec4,
+    pub axle_in_a2: Vec4,
+    pub pivot_a: Vec4,
+    pub axle_b: Vec4,
+    pub axle_in_b1: Vec4,
+    pub axle_in_b2: Vec4,
+    pub pivot_b: Vec4,
     pub min_angle: f32,
     pub max_angle: f32,
     pub max_friction: f32,
@@ -325,19 +327,19 @@ impl LimitedHingeDescriptor {
 }
 
 /// A [`BhkRagdollConstraint`]'s settings: a joint with a cone and twist limits, in radians.
-/// Vectors are `[x, y, z, w]` in each entity's space, in Havok units.
+/// Vectors are in each entity's space, in Havok units.
 ///
 /// Oblivion files don't save `motor_a`, `motor_b` or the motor.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct RagdollDescriptor {
-    pub twist_a: [f32; 4],
-    pub plane_a: [f32; 4],
-    pub motor_a: [f32; 4],
-    pub pivot_a: [f32; 4],
-    pub twist_b: [f32; 4],
-    pub plane_b: [f32; 4],
-    pub motor_b: [f32; 4],
-    pub pivot_b: [f32; 4],
+    pub twist_a: Vec4,
+    pub plane_a: Vec4,
+    pub motor_a: Vec4,
+    pub pivot_a: Vec4,
+    pub twist_b: Vec4,
+    pub plane_b: Vec4,
+    pub motor_b: Vec4,
+    pub pivot_b: Vec4,
     pub cone_max_angle: f32,
     pub plane_min_angle: f32,
     pub plane_max_angle: f32,
@@ -391,21 +393,20 @@ impl RagdollDescriptor {
     }
 }
 
-/// A [`BhkPrismaticConstraint`]'s settings: a sliding joint with distance limits. Vectors are
-/// `[x, y, z, w]` in each entity's space, in Havok units.
+/// A [`BhkPrismaticConstraint`]'s settings: a sliding joint with distance limits. Vectors are in each entity's space, in Havok units.
 ///
 /// Files between 20.0.0.5 and 20.2.0.7 save none of the vectors, and Oblivion files don't
 /// save the motor.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PrismaticDescriptor {
-    pub sliding_a: [f32; 4],
-    pub rotation_a: [f32; 4],
-    pub plane_a: [f32; 4],
-    pub pivot_a: [f32; 4],
-    pub sliding_b: [f32; 4],
-    pub rotation_b: [f32; 4],
-    pub plane_b: [f32; 4],
-    pub pivot_b: [f32; 4],
+    pub sliding_a: Vec4,
+    pub rotation_a: Vec4,
+    pub plane_a: Vec4,
+    pub pivot_a: Vec4,
+    pub sliding_b: Vec4,
+    pub rotation_b: Vec4,
+    pub plane_b: Vec4,
+    pub pivot_b: Vec4,
     pub min_distance: f32,
     pub max_distance: f32,
     pub friction: f32,
